@@ -1,0 +1,69 @@
+{
+  ".": {
+    "label": { "_": "Flashcards", "en": "Flashcards", "de": "Lernkarten" },
+    "description": {
+      "_": "Study a deck of flashcards: flip, rate yourself and repeat what you do not know yet.",
+      "en": "Study a deck of flashcards: flip, rate yourself and repeat what you do not know yet.",
+      "de": "Lerne mit einem Stapel Lernkarten: umdrehen, selbst bewerten und wiederholen, was noch nicht sitzt."
+    }
+  },
+  "./widgets/webwriter-flashcards": {
+    "label": { "_": "Flashcards", "en": "Flashcards", "de": "Lernkarten" },
+    "description": {
+      "_": "A deck of cards with a front and a back that learners flip and rate.",
+      "en": "A deck of cards with a front and a back that learners flip and rate.",
+      "de": "Ein Stapel Karten mit Vorder- und Rückseite, die Lernende umdrehen und bewerten."
+    },
+    "content": "p? webwriter-flashcard-hint? webwriter-flashcard+",
+    "isolating": true,
+    "resize": "inline",
+    "uninsertable": true
+  },
+  "./widgets/webwriter-flashcard": {
+    "label": { "_": "Flashcard", "en": "Flashcard", "de": "Lernkarte" },
+    "group": "",
+    "content": "webwriter-flashcard-front webwriter-flashcard-back",
+    "isolating": true,
+    "resize": "none",
+    "uninsertable": true
+  },
+  "./widgets/webwriter-flashcard-front": {
+    "label": { "_": "Front", "en": "Front", "de": "Vorderseite" },
+    "group": "",
+    "content": "flow+ webwriter-flashcard-hint?",
+    "isolating": true,
+    "movable": false,
+    "resize": "none",
+    "uninsertable": true
+  },
+  "./widgets/webwriter-flashcard-back": {
+    "label": { "_": "Back", "en": "Back", "de": "Rückseite" },
+    "group": "",
+    "content": "flow+ webwriter-flashcard-hint?",
+    "isolating": true,
+    "movable": false,
+    "resize": "none",
+    "uninsertable": true
+  },
+  "./widgets/webwriter-flashcard-hint": {
+    "label": { "_": "Hint", "en": "Hint", "de": "Hinweis" },
+    "group": "",
+    "content": "p+",
+    "isolating": true,
+    "movable": false,
+    "resize": "none",
+    "uninsertable": true
+  },
+  "./snippets/flashcards": {
+    "label": { "_": "Flashcards", "en": "Flashcards", "de": "Lernkarten" },
+    "iconWidget": "webwriter-flashcards"
+  },
+  "./snippets/vocabulary": {
+    "label": { "_": "Vocabulary cards (example)", "en": "Vocabulary cards (example)", "de": "Vokabelkarten (Beispiel)" },
+    "iconWidget": "webwriter-flashcards"
+  },
+  "./snippets/key-terms": {
+    "label": { "_": "Key terms (example)", "en": "Key terms (example)", "de": "Fachbegriffe (Beispiel)" },
+    "iconWidget": "webwriter-flashcards"
+  }
+}

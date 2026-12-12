@@ -1,0 +1,642 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "src/widgets/webwriter-flashcard-back.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "The back side of a `<webwriter-flashcard>`, usually the answer or definition. Holds flow content: paragraphs with\nformatting and MathML formulas, lists, `<picture>` with an `<img>`, `<figure>`, `<audio controls>` and more, and\noptionally a `<webwriter-flashcard-hint>` as the last child.",
+          "name": "WebwriterFlashcardBack",
+          "cssParts": [
+            {
+              "description": "The side's frame.",
+              "name": "face"
+            },
+            {
+              "description": "The generated label, \"Back\".",
+              "name": "label"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The content of the side.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "method",
+              "name": "addHint",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Adds an empty hint at the end of this side (edit mode).",
+              "inheritedFrom": {
+                "name": "FlashcardFace",
+                "module": "src/components/flashcard-face.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "localize",
+              "type": {
+                "text": "Localizer"
+              },
+              "inheritedFrom": {
+                "name": "FlashcardsElement",
+                "module": "src/components/flashcards-element.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "FlashcardFace",
+            "module": "/src/components/flashcard-face"
+          },
+          "tagName": "webwriter-flashcard-back",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "WebwriterFlashcardBack",
+          "declaration": {
+            "name": "WebwriterFlashcardBack",
+            "module": "src/widgets/webwriter-flashcard-back.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "webwriter-flashcard-back",
+          "declaration": {
+            "name": "WebwriterFlashcardBack",
+            "module": "src/widgets/webwriter-flashcard-back.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/widgets/webwriter-flashcard-front.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "The front side of a `<webwriter-flashcard>`, usually the question or term. Holds flow content: paragraphs with\nformatting and MathML formulas, lists, `<picture>` with an `<img>`, `<figure>`, `<audio controls>` and more, and\noptionally a `<webwriter-flashcard-hint>` as the last child.",
+          "name": "WebwriterFlashcardFront",
+          "cssParts": [
+            {
+              "description": "The side's frame.",
+              "name": "face"
+            },
+            {
+              "description": "The generated label, \"Front\".",
+              "name": "label"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The content of the side.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "method",
+              "name": "addHint",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Adds an empty hint at the end of this side (edit mode).",
+              "inheritedFrom": {
+                "name": "FlashcardFace",
+                "module": "src/components/flashcard-face.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "localize",
+              "type": {
+                "text": "Localizer"
+              },
+              "inheritedFrom": {
+                "name": "FlashcardsElement",
+                "module": "src/components/flashcards-element.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "FlashcardFace",
+            "module": "/src/components/flashcard-face"
+          },
+          "tagName": "webwriter-flashcard-front",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "WebwriterFlashcardFront",
+          "declaration": {
+            "name": "WebwriterFlashcardFront",
+            "module": "src/widgets/webwriter-flashcard-front.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "webwriter-flashcard-front",
+          "declaration": {
+            "name": "WebwriterFlashcardFront",
+            "module": "src/widgets/webwriter-flashcard-front.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/widgets/webwriter-flashcard-hint.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "A hint that learners open on request: one or more `<p>`. As a direct child of `<webwriter-flashcards>` (after the\ntitle), it is a hint on the whole deck; as the last child of a `<webwriter-flashcard-front>` or\n`<webwriter-flashcard-back>`, it is a hint on that side of one card. It opens with a button and is printed open.",
+          "name": "WebwriterFlashcardHint",
+          "cssParts": [
+            {
+              "description": "The button that opens and closes the hint.",
+              "name": "toggle"
+            },
+            {
+              "description": "The hint text.",
+              "name": "content"
+            }
+          ],
+          "slots": [
+            {
+              "description": "One or more `<p>`.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "localize",
+              "type": {
+                "text": "Localizer"
+              },
+              "inheritedFrom": {
+                "name": "FlashcardsElement",
+                "module": "src/components/flashcards-element.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "FlashcardsElement",
+            "module": "/src/components/flashcards-element"
+          },
+          "tagName": "webwriter-flashcard-hint",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "WebwriterFlashcardHint",
+          "declaration": {
+            "name": "WebwriterFlashcardHint",
+            "module": "src/widgets/webwriter-flashcard-hint.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "webwriter-flashcard-hint",
+          "declaration": {
+            "name": "WebwriterFlashcardHint",
+            "module": "src/widgets/webwriter-flashcard-hint.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/widgets/webwriter-flashcard.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "One card of a `<webwriter-flashcards>` deck: a `<webwriter-flashcard-front>` and a `<webwriter-flashcard-back>`, in\nthis order. The deck shows one card at a time and turns it over; in edit mode, the card shows both sides next to\neach other with controls to move and remove it. Outside a deck, and on paper, it shows both sides.",
+          "name": "WebwriterFlashcard",
+          "cssParts": [
+            {
+              "description": "The card.",
+              "name": "card"
+            },
+            {
+              "description": "Each side of the card; also `front` or `back`.",
+              "name": "side"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The `<webwriter-flashcard-front>` child.",
+              "name": "front"
+            },
+            {
+              "description": "The `<webwriter-flashcard-back>` child.",
+              "name": "back"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ ...LitElementWw.shadowRootOptions, slotAssignment: \"manual\" }"
+            },
+            {
+              "kind": "field",
+              "name": "localize",
+              "type": {
+                "text": "Localizer"
+              },
+              "inheritedFrom": {
+                "name": "FlashcardsElement",
+                "module": "src/components/flashcards-element.ts"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "FlashcardsElement",
+            "module": "/src/components/flashcards-element"
+          },
+          "tagName": "webwriter-flashcard",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "WebwriterFlashcard",
+          "declaration": {
+            "name": "WebwriterFlashcard",
+            "module": "src/widgets/webwriter-flashcard.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "webwriter-flashcard",
+          "declaration": {
+            "name": "WebwriterFlashcard",
+            "module": "src/widgets/webwriter-flashcard.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/widgets/webwriter-flashcards.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "A deck of flashcards for self-study. Learners see one card at a time, flip it to see the other side, rate how well\nthey knew it (Again, Hard, Good, Easy) and see how many cards they know. They can study front to back, back to\nfront, from a random side or in both directions, and shuffle the deck. With `spaced-repetition`, cards come back\nwithin the session until they are known. The learner's progress stays in memory: the authored HTML is the only\nthing that is saved.\n\nChildren, in this order: an optional `<p>` as title or instructions, an optional `<webwriter-flashcard-hint>`, then\none or more `<webwriter-flashcard>`. No `slot` attributes are needed.\n\nKeys: Space (or Enter on the card) flips the card, the arrow keys move to the previous and next card, 1 to 4 rate it.",
+          "name": "WebwriterFlashcards",
+          "cssProperties": [
+            {
+              "description": "The color of the Again rating.",
+              "name": "--flashcards-again"
+            },
+            {
+              "description": "The color of the Hard rating.",
+              "name": "--flashcards-hard"
+            },
+            {
+              "description": "The color of the Good rating and the progress bar.",
+              "name": "--flashcards-good"
+            },
+            {
+              "description": "The color of the Easy rating.",
+              "name": "--flashcards-easy"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The frame around the deck.",
+              "name": "deck"
+            },
+            {
+              "description": "The area that shows the current card, or the results at the end of a round.",
+              "name": "stage"
+            },
+            {
+              "description": "The results at the end of a round, with buttons to review or start over.",
+              "name": "summary"
+            },
+            {
+              "description": "The flip and rating buttons.",
+              "name": "controls"
+            },
+            {
+              "description": "The previous and next buttons with the progress.",
+              "name": "navigation"
+            },
+            {
+              "description": "The learner's choice of direction, shuffle and the restart button.",
+              "name": "options"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The first direct `<p>` child: a title or instructions.",
+              "name": "prompt"
+            },
+            {
+              "description": "The first direct `<webwriter-flashcard-hint>` child.",
+              "name": "hint"
+            },
+            {
+              "description": "The `<webwriter-flashcard>` children.",
+              "name": "cards"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ ...LitElementWw.shadowRootOptions, slotAssignment: \"manual\" }"
+            },
+            {
+              "kind": "field",
+              "name": "options",
+              "type": {
+                "text": "object"
+              },
+              "static": true,
+              "default": "{ direction: { type: \"select\" as const, label: (widget: { msg: MsgFn }) => widget.msg(\"Direction\"), options: DIRECTIONS.map(value => ({ value, label: (widget: { msg: MsgFn }) => directionLabel(widget, value) })), }, shuffle: { type: \"boolean\" as const, label: (widget: { msg: MsgFn }) => widget.msg(\"Shuffle cards\") }, spacedRepetition: { type: \"boolean\" as const, label: (widget: { msg: MsgFn }) => widget.msg(\"Repeat cards until known\"), description: (widget: { msg: MsgFn }) => widget.msg(\"Cards rated Again or Hard come back a few cards later. A card is done after Good twice in a row or Easy once.\"), }, }"
+            },
+            {
+              "kind": "field",
+              "name": "actions",
+              "type": {
+                "text": "object"
+              },
+              "static": true,
+              "default": "{ addCard: { label: (widget: { msg: MsgFn }) => widget.msg(\"Add card\") }, flip: { hidden: true, shortcut: \"Space\" }, previous: { hidden: true, shortcut: \"ArrowLeft\" }, next: { hidden: true, shortcut: \"ArrowRight\" }, rateAgain: { hidden: true, shortcut: \"1\" }, rateHard: { hidden: true, shortcut: \"2\" }, rateGood: { hidden: true, shortcut: \"3\" }, rateEasy: { hidden: true, shortcut: \"4\" }, }"
+            },
+            {
+              "kind": "field",
+              "name": "direction",
+              "type": {
+                "text": "Direction"
+              },
+              "default": "\"front-to-back\"",
+              "description": "Which side learners see first: `front-to-back`, `back-to-front`, `mixed` (a random side per card) or `both` (every card twice, once from each side). Learners can change it for their session.",
+              "attribute": "direction",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "shuffle",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether the cards start in a random order. Learners can change it for their session.",
+              "attribute": "shuffle",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "spacedRepetition",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether cards come back within the session until they are known (a Leitner queue), instead of one pass through the deck.",
+              "attribute": "spaced-repetition",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "signals",
+              "type": {
+                "text": "object"
+              },
+              "default": "{ score: computed(() => this.#score.get()), complete: computed(() => this.#complete.get()), }",
+              "description": "The published signals that `static signals` declares."
+            },
+            {
+              "kind": "field",
+              "name": "cards",
+              "type": {
+                "text": "HTMLElement[]"
+              },
+              "description": "The `<webwriter-flashcard>` children in document order.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "flip",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "description": "Flips the current card."
+            },
+            {
+              "kind": "method",
+              "name": "next",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "description": "Shows the next card. With spaced repetition, the current card goes to the end of the queue unrated."
+            },
+            {
+              "kind": "method",
+              "name": "previous",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "description": "Shows the previous card. Not available with spaced repetition."
+            },
+            {
+              "kind": "method",
+              "name": "rate",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "rating",
+                  "type": {
+                    "text": "Rating"
+                  }
+                }
+              ],
+              "description": "Rates the current card after it was flipped and moves on."
+            },
+            {
+              "kind": "method",
+              "name": "rateAgain",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "rateHard",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "rateGood",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "rateEasy",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "review",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "description": "Starts a round with the cards that are not known yet."
+            },
+            {
+              "kind": "method",
+              "name": "restart",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "description": "Starts the deck over: forgets the ratings of this session."
+            },
+            {
+              "kind": "method",
+              "name": "addCard",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "Adds an empty card after the last card (edit mode)."
+            },
+            {
+              "kind": "field",
+              "name": "localize",
+              "type": {
+                "text": "Localizer"
+              },
+              "inheritedFrom": {
+                "name": "FlashcardsElement",
+                "module": "src/components/flashcards-element.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "name": "direction",
+              "type": {
+                "text": "Direction"
+              },
+              "default": "\"front-to-back\"",
+              "description": "Which side learners see first: `front-to-back`, `back-to-front`, `mixed` (a random side per card) or `both` (every card twice, once from each side). Learners can change it for their session.",
+              "fieldName": "direction"
+            },
+            {
+              "name": "shuffle",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether the cards start in a random order. Learners can change it for their session.",
+              "fieldName": "shuffle"
+            },
+            {
+              "name": "spaced-repetition",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether cards come back within the session until they are known (a Leitner queue), instead of one pass through the deck.",
+              "fieldName": "spacedRepetition"
+            }
+          ],
+          "superclass": {
+            "name": "FlashcardsElement",
+            "module": "/src/components/flashcards-element"
+          },
+          "signals": [
+            {
+              "name": "score",
+              "shape": "number",
+              "description": "Share of the cards that the learner knows, 0 to 1: the share whose latest rating is Good or Easy."
+            },
+            {
+              "name": "complete",
+              "shape": "boolean",
+              "description": "Whether the learner finished the deck: rated every card once, or with spaced repetition, learned every card."
+            }
+          ],
+          "tagName": "webwriter-flashcards",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "WebwriterFlashcards",
+          "declaration": {
+            "name": "WebwriterFlashcards",
+            "module": "src/widgets/webwriter-flashcards.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "webwriter-flashcards",
+          "declaration": {
+            "name": "WebwriterFlashcards",
+            "module": "src/widgets/webwriter-flashcards.ts"
+          }
+        }
+      ]
+    }
+  ]
+}

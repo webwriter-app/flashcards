@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+<file target-language="de" source-language="en-US" original="lit-localize-inputs" datatype="plaintext">
+<body>
+<trans-unit id="s666973b7f5d01698">
+  <source>Front</source>
+  <target>Vorderseite</target>
+</trans-unit>
+<trans-unit id="sc16e00a7a8b2fde2">
+  <source>Back</source>
+  <target>Rückseite</target>
+</trans-unit>
+<trans-unit id="s4f5fcf942bca6be5">
+  <source>Add hint</source>
+  <target>Hinweis hinzufügen</target>
+</trans-unit>
+<trans-unit id="s9dcffdd89c8e0f58">
+  <source>Hint</source>
+  <target>Hinweis</target>
+</trans-unit>
+<trans-unit id="s823c091104445186">
+  <source>Remove hint</source>
+  <target>Hinweis entfernen</target>
+</trans-unit>
+<trans-unit id="sc7451764ee252d29">
+  <source>Card <x id="0" equiv-text="${view.index + 1}"/></source>
+  <target>Karte <x id="0" equiv-text="${view.index + 1}"/></target>
+</trans-unit>
+<trans-unit id="sa79c56b9c058292b">
+  <source>Move card up</source>
+  <target>Karte nach oben verschieben</target>
+</trans-unit>
+<trans-unit id="sc5f09d7bb6cbcb5e">
+  <source>Move card down</source>
+  <target>Karte nach unten verschieben</target>
+</trans-unit>
+<trans-unit id="s235852b6baec9061">
+  <source>Remove card</source>
+  <target>Karte entfernen</target>
+</trans-unit>
+<trans-unit id="sb9a268b25ad26a44">
+  <source>Back first</source>
+  <target>Rückseite zuerst</target>
+</trans-unit>
+<trans-unit id="s0428d08fe00c843b">
+  <source>Random side first</source>
+  <target>Zufällige Seite zuerst</target>
+</trans-unit>
+<trans-unit id="s25d6aa15ac6cebb8">
+  <source>Both directions</source>
+  <target>Beide Richtungen</target>
+</trans-unit>
+<trans-unit id="s719c092751a69296">
+  <source>Front first</source>
+  <target>Vorderseite zuerst</target>
+</trans-unit>
+<trans-unit id="s7128dd25e8769b2f">
+  <source>Again</source>
+  <target>Nochmal</target>
+</trans-unit>
+<trans-unit id="s58c7b5d87587287c">
+  <source>Hard</source>
+  <target>Schwer</target>
+</trans-unit>
+<trans-unit id="sc40cd77e0d29dbf8">
+  <source>Good</source>
+  <target>Gut</target>
+</trans-unit>
+<trans-unit id="s483d9e6c1ccd1f9b">
+  <source>Easy</source>
+  <target>Leicht</target>
+</trans-unit>
+<trans-unit id="sd23ee5e66df8400a">
+  <source>Direction</source>
+  <target>Richtung</target>
+</trans-unit>
+<trans-unit id="sa255fd433fc43f89">
+  <source>Shuffle cards</source>
+  <target>Karten mischen</target>
+</trans-unit>
+<trans-unit id="scae50e4f1a44e8fa">
+  <source>Repeat cards until known</source>
+  <target>Karten wiederholen, bis sie sitzen</target>
+</trans-unit>
+<trans-unit id="s4f69a0fc98650243">
+  <source>Cards rated Again or Hard come back a few cards later. A card is done after Good twice in a row or Easy once.</source>
+  <target>Karten mit „Nochmal“ oder „Schwer“ kommen einige Karten später wieder. Eine Karte ist fertig nach zweimal „Gut“ hintereinander oder einmal „Leicht“.</target>
+</trans-unit>
+<trans-unit id="sb848e5f271e62d72">
+  <source>Add card</source>
+  <target>Karte hinzufügen</target>
+</trans-unit>
+<trans-unit id="s08e6bd98452e6bb9">
+  <source>Audio</source>
+  <target>Audio</target>
+</trans-unit>
+<trans-unit id="s5a8a1409de3b058e">
+  <source>Title or instructions (optional)</source>
+  <target>Titel oder Anleitung (optional)</target>
+</trans-unit>
+<trans-unit id="s60d2970b13f9463a">
+  <source>Add title</source>
+  <target>Titel hinzufügen</target>
+</trans-unit>
+<trans-unit id="s40afaaf1e079dfd1">
+  <source>Learners see one card at a time, flip it and rate how well they knew it. Try it in Preview.</source>
+  <target>Lernende sehen jeweils eine Karte, drehen sie um und bewerten, wie gut sie sie wussten. Probiere es in der Vorschau aus.</target>
+</trans-unit>
+<trans-unit id="se13b384f3870b7ec">
+  <source>Card <x id="0" equiv-text="${(session?.position ?? 0) + 1}"/> of <x id="1" equiv-text="${session?.roundLength ?? 0}"/></source>
+  <target>Karte <x id="0" equiv-text="${(session?.position ?? 0) + 1}"/> von <x id="1" equiv-text="${session?.roundLength ?? 0}"/></target>
+</trans-unit>
+<trans-unit id="sca1a826088564455">
+  <source>Results</source>
+  <target>Ergebnis</target>
+</trans-unit>
+<trans-unit id="s53c20e86af7e4b8b">
+  <source>Flashcard</source>
+  <target>Lernkarte</target>
+</trans-unit>
+<trans-unit id="sae65500802b02688">
+  <source>Flip card</source>
+  <target>Karte umdrehen</target>
+</trans-unit>
+<trans-unit id="s032cd9f1245d3645">
+  <source>Space</source>
+  <target>Leertaste</target>
+</trans-unit>
+<trans-unit id="s545edd02b88c8b42">
+  <source>How well did you know it?</source>
+  <target>Wie gut wusstest du es?</target>
+</trans-unit>
+<trans-unit id="s544a64e019a86076">
+  <source>Previous card</source>
+  <target>Vorherige Karte</target>
+</trans-unit>
+<trans-unit id="s199ce871ef1462e9">
+  <source>last rated <x id="0" equiv-text="${ratingLabel(this, last)}"/></source>
+  <target>zuletzt: <x id="0" equiv-text="${ratingLabel(this, last)}"/></target>
+</trans-unit>
+<trans-unit id="sbc8c12f46f018e2b">
+  <source>Known cards</source>
+  <target>Gewusste Karten</target>
+</trans-unit>
+<trans-unit id="sf9ef6a87034407f4">
+  <source>Skip card</source>
+  <target>Karte überspringen</target>
+</trans-unit>
+<trans-unit id="sa395539006d5a3d6">
+  <source>Next card</source>
+  <target>Nächste Karte</target>
+</trans-unit>
+<trans-unit id="s86b601c2a1d85ddf">
+  <source>Deck complete</source>
+  <target>Stapel geschafft</target>
+</trans-unit>
+<trans-unit id="s9713a03c0fcbbb2c">
+  <source>End of the round</source>
+  <target>Ende der Runde</target>
+</trans-unit>
+<trans-unit id="s338cca2d2f313247">
+  <source>Start over</source>
+  <target>Von vorn beginnen</target>
+</trans-unit>
+<trans-unit id="sc3862d7652fbd40e">
+  <source>Shuffle</source>
+  <target>Mischen</target>
+</trans-unit>
+<trans-unit id="sce2d6ece3544408f">
+  <source>Known: <x id="0" equiv-text="${session.known}"/> of <x id="1" equiv-text="${session.items.length}"/></source>
+  <target>Gewusst: <x id="0" equiv-text="${session.known}"/> von <x id="1" equiv-text="${session.items.length}"/></target>
+</trans-unit>
+<trans-unit id="s3aed9b81ef668fd3">
+  <source>Cards left: <x id="0" equiv-text="${session?.roundLength ?? 0}"/></source>
+  <target>Verbleibend: <x id="0" equiv-text="${session?.roundLength ?? 0}"/></target>
+</trans-unit>
+<trans-unit id="s5c0eb82f34be2315">
+  <source>Review open cards (<x id="0" equiv-text="${open}"/>)</source>
+  <target>Offene Karten wiederholen (<x id="0" equiv-text="${open}"/>)</target>
+</trans-unit>
+</body>
+</file>
+</xliff>

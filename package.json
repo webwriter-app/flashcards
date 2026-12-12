@@ -1,0 +1,115 @@
+{
+  "name": "@webwriter/flashcards",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Study a deck of flashcards: flip, rate yourself and repeat what you do not know yet.",
+  "keywords": [
+    "webwriter-widget",
+    "widget-practical",
+    "isced2011-1",
+    "isced2011-2",
+    "isced2011-3",
+    "isced2011-4",
+    "isced2011-5",
+    "isced2011-6",
+    "isced2011-7",
+    "isced2011-8",
+    "iscedf2013-01",
+    "iscedf2013-02",
+    "iscedf2013-03",
+    "iscedf2013-04",
+    "iscedf2013-05",
+    "iscedf2013-06",
+    "iscedf2013-07",
+    "iscedf2013-08",
+    "iscedf2013-09",
+    "iscedf2013-10",
+    "widget-editable",
+    "widget-allows-pointer-input",
+    "widget-allows-keyboard-input",
+    "widget-allows-touch-input",
+    "widget-has-content",
+    "widget-responsive",
+    "widget-themeable",
+    "widget-printable",
+    "widget-stateful",
+    "widget-configurable",
+    "widget-reactive",
+    "widget-testable",
+    "widget-supports-shared-dependencies",
+    "widget-lang-en",
+    "widget-lang-en-US",
+    "widget-lang-de",
+    "flashcards",
+    "vocabulary",
+    "glossary",
+    "spaced-repetition",
+    "self-assessment"
+  ],
+  "license": "MIT",
+  "author": "Frederic Salmen <frederic@fsalmen.de>",
+  "scripts": {
+    "prepublishOnly": "npx @webwriter/build --shared-dependencies",
+    "dev": "npx @webwriter/build dev --shared-dependencies",
+    "localize": "npx @lit/localize-tools extract && npx @lit/localize-tools build",
+    "document": "npx @webwriter/build document"
+  },
+  "exports": {
+    "./widgets/webwriter-flashcards.*": {
+      "source": "./src/widgets/webwriter-flashcards.ts",
+      "default": "./dist/widgets/webwriter-flashcards.*"
+    },
+    "./widgets/webwriter-flashcards.icon.svg": "./icon.svg",
+    "./widgets/webwriter-flashcard.*": {
+      "source": "./src/widgets/webwriter-flashcard.ts",
+      "default": "./dist/widgets/webwriter-flashcard.*"
+    },
+    "./widgets/webwriter-flashcard-front.*": {
+      "source": "./src/widgets/webwriter-flashcard-front.ts",
+      "default": "./dist/widgets/webwriter-flashcard-front.*"
+    },
+    "./widgets/webwriter-flashcard-back.*": {
+      "source": "./src/widgets/webwriter-flashcard-back.ts",
+      "default": "./dist/widgets/webwriter-flashcard-back.*"
+    },
+    "./widgets/webwriter-flashcard-hint.*": {
+      "source": "./src/widgets/webwriter-flashcard-hint.ts",
+      "default": "./dist/widgets/webwriter-flashcard-hint.*"
+    },
+    "./snippets/flashcards.html": "./snippets/flashcards.html",
+    "./snippets/vocabulary.html": "./snippets/vocabulary.html",
+    "./snippets/key-terms.html": "./snippets/key-terms.html",
+    "./tests/session.*": {
+      "source": "./tests/session.test.ts",
+      "default": "./dist/tests/session.*"
+    },
+    "./tests/study.*": {
+      "source": "./tests/study.test.ts",
+      "default": "./dist/tests/study.*"
+    },
+    "./tests/editing.*": {
+      "source": "./tests/editing.test.ts",
+      "default": "./dist/tests/editing.*"
+    },
+    "./icon": "./icon.svg",
+    "./editing-config.json": "./editing-config.json",
+    "./custom-elements.json": "./custom-elements.json"
+  },
+  "dependencies": {
+    "@lit/localize": "^0.12.2",
+    "@tabler/icons": "^3.57.0",
+    "@webwriter/lit": "^3.4.1",
+    "@webwriter/widget": "^1.7.0",
+    "lit": "^3.3.3"
+  },
+  "devDependencies": {
+    "@lit/localize-tools": "^0.8.2",
+    "@types/chai": "^5.2.3",
+    "@types/mocha": "^10.0.10",
+    "@webwriter/build": "^1.16.0",
+    "chai": "^6.3.0",
+    "mocha": "^12.0.3",
+    "typescript": "^7.0.2"
+  },
+  "customElements": "custom-elements.json"
+}
