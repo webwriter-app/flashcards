@@ -164,7 +164,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A hint is one or more `<p>` at the end of a `<webwriter-flashcard-front>` or `<webwriter-flashcard-back>`.\nIt opens with a button and is printed open.",
+          "description": "A hint is one or more `<p>` at the end of a `<webwriter-flashcard-front>` or `<webwriter-flashcard-back>`.\nThe Hint button opens a speech-bubble popover. The text is printed inline.",
           "name": "WebwriterFlashcardHint",
           "cssParts": [
             {
@@ -335,11 +335,11 @@
               "name": "stage"
             },
             {
-              "description": "The results at the end of a round, with buttons to review or start over.",
+              "description": "The results at the end of a round, with a review button when cards remain open.",
               "name": "summary"
             },
             {
-              "description": "The flip and rating buttons.",
+              "description": "The study and card editing controls.",
               "name": "controls"
             },
             {
@@ -347,7 +347,7 @@
               "name": "navigation"
             },
             {
-              "description": "The learner's choice of direction, shuffle and the restart button.",
+              "description": "The learner's Shuffle and Start over buttons.",
               "name": "options"
             }
           ],
@@ -400,7 +400,7 @@
                 "text": "Direction"
               },
               "default": "\"front-to-back\"",
-              "description": "Which side learners see first: `front-to-back`, `back-to-front`, `mixed` (a random side per card) or `both` (every card twice, once from each side). Learners can change it for their session.",
+              "description": "Which side learners see first: `front-to-back`, `back-to-front`, `mixed` (a random side per card) or `both` (every card twice, once from each side).",
               "attribute": "direction",
               "reflects": true
             },
@@ -577,7 +577,7 @@
                 "text": "Direction"
               },
               "default": "\"front-to-back\"",
-              "description": "Which side learners see first: `front-to-back`, `back-to-front`, `mixed` (a random side per card) or `both` (every card twice, once from each side). Learners can change it for their session.",
+              "description": "Which side learners see first: `front-to-back`, `back-to-front`, `mixed` (a random side per card) or `both` (every card twice, once from each side).",
               "fieldName": "direction"
             },
             {

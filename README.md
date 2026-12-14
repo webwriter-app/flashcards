@@ -26,22 +26,23 @@ A deck of flashcards for vocabulary, key terms and other facts to learn by heart
 - Start the deck with an optional `<p>` for its title or instructions, then add one or more `<webwriter-flashcard>` children. The widget assigns roles from their tags and order. Older deck-level hints display as ordinary text.
 - Each `<webwriter-flashcard>` holds exactly one `<webwriter-flashcard-front>` and then one `<webwriter-flashcard-back>`.
 - A side holds flow content: paragraphs with formatting and links, MathML (`<math>`, with `display="block"` for a formula on its own line), lists, tables, `<picture><img src alt></picture>`, `<figure>`, `<audio controls src>` and `<video controls src>`. Give every image an `alt` and every formula an `alttext`: they are the card's text for screen readers. A side may end with one `<webwriter-flashcard-hint>`.
-- A `<webwriter-flashcard-hint>` holds one or more `<p>`. Learners open it with a button; on paper it is printed open.
+- A `<webwriter-flashcard-hint>` holds one or more `<p>`. The hint icon opens a speech bubble; on paper the text appears inline.
 - `direction` is `front-to-back` (default), `back-to-front`, `mixed` (each card from a random side) or `both` (every card from the front, then every card from the back). `shuffle` and `spaced-repetition` are boolean attributes.
 
 ## Editing
 
-Edit directly on the visible card. Use **Flip card** to edit the other side and the arrow buttons to browse the deck in document order. Select the deck or hover over it to reveal the authoring controls. Use the plus button above **Next card** to add a card and start editing its front. Use the inline controls to move or remove the current card. Add a hint to a card face, then open it with its **Hint** button to edit it.
+Edit directly on the visible card, or click its frame to capture-select it in WebWriter. Use **Flip card** to edit the other side and the arrow buttons to browse the deck in document order. Select the deck or hover over it to reveal the authoring controls. Use the plus button above **Next card** to add a card and start editing its front. Use the inline controls to move or remove the current card. Add a hint to a card face, then open it with its **Hint** button to edit it.
 
 ## Studying
 
 - Space or Enter on the card flips it; ← and → go to the previous and next card; 1 to 4 rate a flipped card. A click on the card flips it too, except on a link, a player or other control in it.
+- **Shuffle** and **Start over** sit beside **Flip card**. The deck's author sets the study direction in the widget settings.
 - Good and Easy count as known. Without `spaced-repetition` the deck is one pass through the cards, then learners may review the cards they did not know. With `spaced-repetition`, cards rated Again come back after two other cards, Hard after four and Good after eight; a card is done after Good twice in a row or Easy once.
 - The deck publishes two signals for `<webwriter-pages>` conditions and other widgets: `score`, the share of cards (or card sides, for `both`) whose latest rating is Good or Easy, from 0 to 1, and `complete`, `true` once every card is rated (or, with spaced repetition, done).
 
 ## Limits
 
-- Learner progress lives in the page only: it starts over after a reload and is never written into the document or sent anywhere. Learners' choices of direction and shuffling are not saved either.
+- Learner progress and shuffle choices stay on the page during the session and reset after a reload.
 - The deck is not a graded task and does not join `<webwriter-quiz-results>`.
 - A glossary written as a `<dl>` or a table must be converted into cards.
 
@@ -74,7 +75,7 @@ Keys: Space (or Enter on the card) flips the card, the arrow keys move to the pr
 
 | Name (Attribute Name) | Type | Description | Default |
 | :-- | :-- | :-- | :-- |
-| `direction` | `Direction` | Which side learners see first: `front-to-back`, `back-to-front`, `mixed` (a random side per card) or `both` (every card twice, once from each side). Learners can change it for their session. | `"front-to-back"` |
+| `direction` | `Direction` | Which side learners see first: `front-to-back`, `back-to-front`, `mixed` (a random side per card) or `both` (every card twice, once from each side). | `"front-to-back"` |
 | `shuffle` | `boolean` | Whether the cards start in a random order. Learners can change it for their session. | `false` |
 | `spacedRepetition` (`spaced-repetition`) | `boolean` | Whether cards come back within the session until they are known (a Leitner queue), instead of one pass through the deck. | `false` |
 
@@ -94,10 +95,10 @@ Keys: Space (or Enter on the card) flips the card, the arrow keys move to the pr
 **CSS parts:**
 - `deck`: The frame around the deck.
 - `stage`: The area that shows the current card, or the results at the end of a round.
-- `summary`: The results at the end of a round, with buttons to review or start over.
-- `controls`: The flip and rating buttons.
+- `summary`: The results at the end of a round, with a review button when cards remain open.
+- `controls`: The study and card editing controls.
 - `navigation`: The previous and next buttons with the progress.
-- `options`: The learner's choice of direction, shuffle and the restart button.
+- `options`: The learner's Shuffle and Start over buttons.
 
 **CSS properties:**
 - `--flashcards-again`: The color of the Again rating.
@@ -173,7 +174,7 @@ optionally a `<webwriter-flashcard-hint>` as the last child.
 ## `WebwriterFlashcardHint` (`<webwriter-flashcard-hint>`)
 
 A hint is one or more `<p>` at the end of a `<webwriter-flashcard-front>` or `<webwriter-flashcard-back>`.
-It opens with a button and is printed open.
+The Hint button opens a speech-bubble popover. The text is printed inline.
 
 **Slots:**
 - default: One or more `<p>`.

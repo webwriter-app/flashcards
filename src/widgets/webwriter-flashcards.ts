@@ -23,7 +23,7 @@ export type CardView = { active: boolean; flipped: boolean; reversed: boolean };
 
 const CARD: string = "webwriter-flashcard";
 const HINT = "webwriter-flashcard-hint";
-const INTERACTIVE: string = "a[href], audio, video, button, input, select, textarea, summary, label, details, [contenteditable], [tabindex]";
+const INTERACTIVE: string = `a[href], audio, video, button, input, select, textarea, summary, label, details, [contenteditable], [tabindex], ${HINT}`;
 
 function directionLabel(widget: { msg: MsgFn }, direction: Direction): string {
 	switch (direction) {
@@ -68,10 +68,10 @@ function ratingLabel(widget: { msg: MsgFn }, rating: Rating): string {
  * @slot cards - The `<webwriter-flashcard>` children.
  * @part deck - The frame around the deck.
  * @part stage - The area that shows the current card, or the results at the end of a round.
- * @part summary - The results at the end of a round, with buttons to review or start over.
- * @part controls - The flip and rating buttons.
+ * @part summary - The results at the end of a round, with a review button when cards remain open.
+ * @part controls - The study and card editing controls.
  * @part navigation - The previous and next buttons with the progress.
- * @part options - The learner's choice of direction, shuffle and the restart button.
+ * @part options - The learner's Shuffle and Start over buttons.
  * @cssprop --flashcards-again - The color of the Again rating.
  * @cssprop --flashcards-hard - The color of the Hard rating.
  * @cssprop --flashcards-good - The color of the Good rating and the progress bar.
@@ -123,7 +123,7 @@ export class WebwriterFlashcards extends FlashcardsElement {
 		},
 	};
 
-	/** Which side learners see first: `front-to-back`, `back-to-front`, `mixed` (a random side per card) or `both` (every card twice, once from each side). Learners can change it for their session. */
+	/** Which side learners see first: `front-to-back`, `back-to-front`, `mixed` (a random side per card) or `both` (every card twice, once from each side). */
 	@property({ type: String, reflect: true, useDefault: true })
 	accessor direction: Direction = "front-to-back";
 
@@ -136,7 +136,6 @@ export class WebwriterFlashcards extends FlashcardsElement {
 	accessor spacedRepetition: boolean = false;
 
 	/** The learner's choices for the session, which override the authored settings. */
-	@state() private accessor chosenDirection: Direction | undefined;
 	@state() private accessor chosenShuffle: boolean | undefined;
 	@state() private accessor revision: number = 0;
 	@state() private accessor announcement: string = "";
@@ -212,7 +211,7 @@ export class WebwriterFlashcards extends FlashcardsElement {
 	}
 
 	private get effectiveDirection(): Direction {
-		const direction: Direction = this.chosenDirection ?? this.direction;
+		const direction: Direction = this.direction;
 		return DIRECTIONS.includes(direction) ? direction : "front-to-back";
 	}
 
@@ -229,14 +228,12 @@ export class WebwriterFlashcards extends FlashcardsElement {
 		this.#observeSelection(this.isConnected && this.editable ? this.ownerDocument : undefined);
 		if (this.editable) {
 			this.#session = undefined;
-			this.chosenDirection = undefined;
 			this.chosenShuffle = undefined;
 			if (this.#editCard?.parentElement !== this) {
 				this.#editCard = this.cards[0];
 				this.#editFlipped = false;
 			}
 		} else if (!this.#session || changed.has("direction") || changed.has("shuffle") || changed.has("spacedRepetition")) {
-			if (changed.has("direction")) this.chosenDirection = undefined;
 			if (changed.has("shuffle")) this.chosenShuffle = undefined;
 			this.#start();
 		}
@@ -260,6 +257,9 @@ export class WebwriterFlashcards extends FlashcardsElement {
 			? this.#face(this.#editCard, this.#editFlipped)
 			: this.#face(current?.key, Boolean(current?.reversed) !== Boolean(this.#session?.flipped));
 		this.#pauseHiddenMedia(visible);
+		for (const hint of this.querySelectorAll(HINT)) {
+			if (!visible?.contains(hint)) hint.close?.();
+		}
 	}
 
 	#assign(name: string, nodes: (Element | Text)[]): void {
@@ -333,7 +333,7 @@ export class WebwriterFlashcards extends FlashcardsElement {
 		void this.updateComplete.then(() => {
 			if (focused.isConnected && !focused.closest("[hidden]") && !focused.matches(":disabled")) return;
 			if (this.shadowRoot?.activeElement && this.shadowRoot.activeElement !== focused) return;
-			const target: HTMLElement | undefined = [".flip", ".summary-actions button", ".stage"]
+			const target: HTMLElement | undefined = [".flip", ".summary-actions button", ".restart", ".stage"]
 				.map(selector => this.renderRoot.querySelector<HTMLElement>(selector)).find(Boolean) ?? undefined;
 			target?.focus();
 		});
@@ -393,12 +393,11 @@ export class WebwriterFlashcards extends FlashcardsElement {
 		});
 	}
 
-	#choose(direction: Direction | undefined, shuffle: boolean | undefined): void {
+	#toggleShuffle = (): void => {
 		if (this.editable) return;
-		this.chosenDirection = direction;
-		this.chosenShuffle = shuffle;
+		this.chosenShuffle = !(this.chosenShuffle ?? this.shuffle);
 		this.restart();
-	}
+	};
 
 	#selectEditCard(card: HTMLElement): void {
 		if (!this.editable || card.parentElement !== this) return;
@@ -514,29 +513,40 @@ export class WebwriterFlashcards extends FlashcardsElement {
 				<slot name="cards"></slot>
 				${finished && session ? this.#renderSummary(session) : nothing}
 			</div>
-			${editing || (!finished && total) ? this.#renderControls(flipped, editing, total > 0) : nothing}
+			${this.#renderControls(flipped, editing, !finished && total > 0)}
 			${total ? this.#renderNavigation(position, editIndex, total, session) : nothing}
-			${editing ? this.#renderEditActions(editIndex, total) : this.#renderOptions()}
+			${editing ? this.#renderEditActions(editIndex, total) : nothing}
 			${editing ? html`<slot name="other"></slot>` : nothing}
 			<div class="visually-hidden" role="status">${editing ? stageLabel : this.announcement}</div>
 		</section>`;
 	}
 
 	#renderControls(flipped: boolean, editing: boolean, hasCard: boolean): TemplateResult {
-		return html`<div class=${editing ? "controls editing" : "controls"} part="controls" data-ww-capture-selection=${editing ? "false" : nothing}>
-			${hasCard ? html`<button type="button" class="flip" aria-controls="stage" aria-pressed=${flipped ? "true" : "false"}
-				data-ww-shortcut=${editing ? nothing : "flip"} @click=${this.#flipVisibleCard}>
-				${icon("flip")}${this.msg("Flip card")} ${editing ? nothing : html`<kbd aria-hidden="true">${this.msg("Space")}</kbd>`}
-			</button>` : nothing}
-			${editing ? html`<button type="button" class="add-card icon-button edit-only" aria-label=${this.msg("Add card")}
-				title=${this.msg("Add card")} @click=${() => this.addCard()}>${icon("add")}</button>`
-			: html`<div class="ratings" role="group" aria-labelledby="rate-label" ?hidden=${!flipped}>
+		const shuffle: boolean = this.chosenShuffle ?? this.shuffle;
+		return html`<div class="controls" part="controls" data-ww-capture-selection=${editing ? "false" : nothing}>
+			<div class="control-row">
+				${editing ? nothing : html`<button type="button" class="shuffle" part="options" aria-pressed=${shuffle ? "true" : "false"}
+					aria-label=${this.msg("Shuffle")} title=${this.msg("Shuffle")} @click=${this.#toggleShuffle}>
+					${icon("shuffle")}<span>${this.msg("Shuffle")}</span>
+				</button>`}
+				${hasCard ? html`<button type="button" class="flip" aria-controls="stage" aria-pressed=${flipped ? "true" : "false"}
+					data-ww-shortcut=${editing ? nothing : "flip"} @click=${this.#flipVisibleCard}>
+					${icon("flip")}<span>${this.msg("Flip card")}</span> ${editing ? nothing : html`<kbd aria-hidden="true">${this.msg("Space")}</kbd>`}
+				</button>` : nothing}
+				${editing ? html`<button type="button" class="add-card icon-button edit-only" aria-label=${this.msg("Add card")}
+					title=${this.msg("Add card")} @click=${() => this.addCard()}>${icon("add")}</button>`
+				: html`<button type="button" class="restart" part="options" aria-label=${this.msg("Start over")}
+					title=${this.msg("Start over")} @click=${() => this.restart()}>
+					${icon("restart")}<span>${this.msg("Start over")}</span>
+				</button>`}
+			</div>
+			${!editing && hasCard ? html`<div class="ratings" role="group" aria-labelledby="rate-label" ?hidden=${!flipped}>
 				<span class="rate-label" id="rate-label">${this.msg("How well did you know it?")}</span>
 				${RATINGS.map((rating, index) => html`<button type="button" class="rate ${rating}"
 					data-ww-shortcut=${`rate${rating[0].toUpperCase()}${rating.slice(1)}`} @click=${() => this.rate(rating)}>
 					${ratingLabel(this, rating)} <kbd aria-hidden="true">${index + 1}</kbd>
 				</button>`)}
-			</div>`}
+			</div>` : nothing}
 		</div>`;
 	}
 
@@ -583,25 +593,9 @@ export class WebwriterFlashcards extends FlashcardsElement {
 			<p class="summary-title">${session.complete ? this.msg("Deck complete") : this.msg("End of the round")}</p>
 			<p>${this.#resultText(session)}</p>
 			<ul class="counts">${RATINGS.map(rating => html`<li>${ratingLabel(this, rating)}: ${counts[rating]}</li>`)}</ul>
-			<div class="controls summary-actions">
-				${open ? html`<button type="button" class="primary" @click=${() => this.review()}>${icon("review")}${this.msg(str`Review open cards (${open})`)}</button>` : nothing}
-				<button type="button" @click=${() => this.restart()}>${icon("restart")}${this.msg("Start over")}</button>
-			</div>
-		</div>`;
-	}
-
-	#renderOptions(): TemplateResult {
-		const shuffle: boolean = this.chosenShuffle ?? this.shuffle;
-		return html`<div class="options" part="options">
-			<label>${this.msg("Direction")}
-				<select @change=${(event: Event) => this.#choose((event.currentTarget as HTMLSelectElement).value as Direction, this.chosenShuffle)}>
-					${DIRECTIONS.map(value => html`<option value=${value} ?selected=${value === this.effectiveDirection}>${directionLabel(this, value)}</option>`)}
-				</select>
-			</label>
-			<button type="button" aria-pressed=${shuffle ? "true" : "false"} @click=${() => this.#choose(this.chosenDirection, !shuffle)}>
-				${icon("shuffle")}${this.msg("Shuffle")}
-			</button>
-			<button type="button" @click=${() => this.restart()}>${icon("restart")}${this.msg("Start over")}</button>
+			${open ? html`<div class="controls summary-actions">
+				<button type="button" class="primary" @click=${() => this.review()}>${icon("review")}${this.msg(str`Review open cards (${open})`)}</button>
+			</div>` : nothing}
 		</div>`;
 	}
 }

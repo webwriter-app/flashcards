@@ -129,18 +129,41 @@ export const deckStyles: CSSResult = css`
 		gap: 0.5rem;
 	}
 
-	.controls.editing {
+	.control-row {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		grid-template-columns: minmax(44px, 1fr) minmax(0, max-content) minmax(44px, 1fr);
+		align-items: center;
+		gap: 0.5rem;
+		inline-size: 100%;
 	}
 
-	.controls.editing .flip {
+	.control-row > button:not(.icon-button) {
+		min-inline-size: 0;
+		max-inline-size: 100%;
+		text-align: center;
+	}
+
+	.control-row .flip {
 		grid-column: 2;
 	}
 
-	.add-card {
+	.shuffle {
+		grid-column: 1;
+		justify-self: start;
+	}
+
+	:is(.add-card, .restart) {
 		grid-column: 3;
 		justify-self: end;
+	}
+
+	:is(.shuffle, .restart) {
+		font-size: 0.875em;
+	}
+
+	.shuffle[aria-pressed="true"] {
+		border-color: currentColor;
+		background: color-mix(in srgb, currentColor 10%, var(--ww-surface, Canvas));
 	}
 
 	.flip,
@@ -148,8 +171,15 @@ export const deckStyles: CSSResult = css`
 		min-block-size: 2.75rem;
 		padding-inline: 1.1em;
 		border-width: 2px;
-		border-color: var(--ww-theme-accent-2, #4a86c5);
 		font-weight: 600;
+	}
+
+	.flip {
+		border-color: color-mix(in srgb, currentColor 75%, var(--ww-surface, Canvas));
+	}
+
+	.primary {
+		border-color: var(--ww-theme-accent-2, #4a86c5);
 	}
 
 	.ratings {
@@ -219,28 +249,6 @@ export const deckStyles: CSSResult = css`
 		accent-color: var(--flashcards-good);
 	}
 
-	.options {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: center;
-		gap: 0.5rem 0.75rem;
-		padding-block-start: 0.6rem;
-		border-block-start: 1px dashed var(--flashcards-border);
-		font-size: 0.875em;
-
-		label {
-			display: inline-flex;
-			align-items: center;
-			gap: 0.4em;
-		}
-	}
-
-	.options button[aria-pressed="true"] {
-		border-color: currentColor;
-		background: color-mix(in srgb, currentColor 10%, var(--ww-surface, Canvas));
-	}
-
 	.edit-actions {
 		display: flex;
 		flex-wrap: wrap;
@@ -262,6 +270,28 @@ export const deckStyles: CSSResult = css`
 		.navigation {
 			gap: 0.4rem;
 		}
+
+		.control-row > button {
+			padding-inline: 0.45em;
+		}
+
+		.control-row :is(.shuffle > .icon, .restart > .icon, .flip kbd) {
+			display: none;
+		}
+	}
+
+	@container (max-width: 16rem) {
+		.control-row :is(.shuffle, .restart) {
+			inline-size: 44px;
+		}
+
+		.control-row :is(.shuffle, .restart) > span:not(.icon) {
+			display: none;
+		}
+
+		.control-row :is(.shuffle, .restart) > .icon {
+			display: inline-block;
+		}
 	}
 
 	@media print {
@@ -278,7 +308,6 @@ export const deckStyles: CSSResult = css`
 
 		.controls,
 		.navigation,
-		.options,
 		.summary {
 			display: none;
 		}
@@ -298,7 +327,6 @@ export const deckStyles: CSSResult = css`
 
 		.controls,
 		.navigation,
-		.options,
 		.summary {
 			display: none;
 		}

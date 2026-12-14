@@ -86,6 +86,22 @@ describe("editing a deck", function () {
 		assert.isFalse(element.signals.complete.get());
 	});
 
+	it("routes frame clicks to the card and text clicks to the authored paragraph", async function () {
+		const element: Any = await editDeck();
+		const card: HTMLElement = element.cards[0];
+		const front = card.querySelector("webwriter-flashcard-front")!;
+		const text = front.querySelector("p")!;
+		const surface = shadow(card, ".side.front")!;
+		assert.equal(getComputedStyle(shadow(front, ".label")!).pointerEvents, "none");
+		assert.equal(getComputedStyle(text).pointerEvents, "auto");
+		assert.isNull(surface.querySelector(":scope > slot"), "frame padding stays outside the authored slot");
+		assert.isNull(surface.closest('[data-ww-capture-selection="false"]'));
+		const labelBox = shadow(front, ".label")!.getBoundingClientRect();
+		assert.strictEqual(card.shadowRoot!.elementFromPoint(labelBox.left + 5, labelBox.top + 5), surface);
+		const textBox = text.getBoundingClientRect();
+		assert.strictEqual(document.elementFromPoint(textBox.left + textBox.width / 2, textBox.top + 5), text);
+	});
+
 	it("adds a card with an empty front and back after the last card", async function () {
 		const element: Any = await editDeck(deckMarkup(1, "", "<p>Title</p>") + "");
 		element.append(document.createComment("kept"));
@@ -134,7 +150,7 @@ describe("editing a deck", function () {
 		assert.equal(front.lastElementChild.localName, "webwriter-flashcard-hint");
 		assert.isNull(shadow(front, ".add-hint"));
 		const hint: Any = front.lastElementChild;
-		assert.isFalse(shadow(hint, ".content")!.hidden, "the added side hint opens for editing");
+		assert.isTrue(shadow(hint, ".content")!.matches(":popover-open"), "the added side hint opens for editing");
 		(shadow(hint, `button[aria-label="Remove hint"]`) as HTMLButtonElement).click();
 		await settle(element);
 		assert.isNull(front.querySelector("webwriter-flashcard-hint"));
@@ -201,17 +217,17 @@ describe("editing a deck", function () {
 			.replace("<p>A2</p>", "<p>A2</p><webwriter-flashcard-hint><p>Hint</p></webwriter-flashcard-hint>");
 		const element: Any = await editDeck(markup);
 		const hint = element.querySelector("webwriter-flashcard-hint");
-		assert.isTrue(shadow(hint, ".content")!.hidden);
+		assert.isFalse(shadow(hint, ".content")!.matches(":popover-open"));
 		await click(element, '[aria-label="Next card"]');
 		await click(element, ".flip");
 		shadow<HTMLButtonElement>(hint, ".toggle")!.click();
 		await settle(element);
-		assert.isFalse(shadow(hint, ".content")!.hidden);
+		assert.isTrue(shadow(hint, ".content")!.matches(":popover-open"));
 		const root: HTMLElement = element.parentElement;
 		root.removeAttribute("contenteditable");
 		await settle(element);
 		assert.deepEqual(visible(element), { card: "c1", side: "back" });
-		assert.isTrue(shadow(hint, ".content")!.hidden, "the author's open hint is separate from the learner's");
+		assert.isFalse(shadow(hint, ".content")!.matches(":popover-open"), "the learner starts with the hint closed");
 		assert.strictEqual(element.signals.score.get(), 0);
 		root.setAttribute("contenteditable", "");
 		await settle(element);

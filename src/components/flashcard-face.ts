@@ -42,6 +42,7 @@ export abstract class FlashcardFace extends FlashcardsElement {
 		slot {
 			display: block;
 			overflow-wrap: break-word;
+			pointer-events: auto;
 			font-size: var(--flashcard-font-size, 1em);
 			text-align: var(--flashcard-text-align, start);
 		}
@@ -94,6 +95,7 @@ export abstract class FlashcardFace extends FlashcardsElement {
 			position: var(--flashcard-label-position, static);
 			inset-block-start: 0.3rem;
 			inset-inline-end: 0.65rem;
+			pointer-events: auto;
 		}
 	`];
 

@@ -67,6 +67,11 @@ export class WebwriterFlashcard extends FlashcardsElement {
 			display: block;
 		}
 
+		/* The card owns its frame. Faces opt their authored content and controls back into hit testing. */
+		.editing .side ::slotted(*) {
+			pointer-events: none;
+		}
+
 		/* In a deck, both sides lie on top of each other and the card turns around its vertical axis. */
 		.study:not(.inactive) {
 			pointer-events: auto;
@@ -230,13 +235,14 @@ export class WebwriterFlashcard extends FlashcardsElement {
 	render(): TemplateResult {
 		const view: CardView | undefined = this.view;
 		const frontShown: boolean = view?.reversed === view?.flipped;
+		// Keep the card padding outside the slot wrappers so WebWriter treats it as a shadow surface.
 		return html`<div class=${classMap({
 			card: true, study: Boolean(view), plain: !view, inactive: Boolean(view && !view.active),
-			flipped: Boolean(view?.flipped), reversed: Boolean(view?.reversed),
+			flipped: Boolean(view?.flipped), reversed: Boolean(view?.reversed), editing: this.editable,
 		})} part="card">
 			<div class="sides">
-				<div class="side front" part="side front" ?inert=${view && (!view.active || !frontShown)}><slot name="front"></slot></div>
-				<div class="side back" part="side back" ?inert=${view && (!view.active || frontShown)}><slot name="back"></slot></div>
+				<div class="side front" part="side front" ?inert=${view && (!view.active || !frontShown)}><div><slot name="front"></slot></div></div>
+				<div class="side back" part="side back" ?inert=${view && (!view.active || frontShown)}><div><slot name="back"></slot></div></div>
 			</div>
 			${view && this.editable ? html`<slot name="other"></slot>` : nothing}
 		</div>`;

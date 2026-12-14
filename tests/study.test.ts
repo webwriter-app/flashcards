@@ -125,12 +125,12 @@ describe("studying a deck", function () {
 		await click(element, ".summary .primary");
 		assert.equal(visible(element).card, "c3", "the review round starts with the first open card");
 		assert.strictEqual(complete.get(), true, "a review keeps the ratings");
-		await click(element, ".options button:last-child");
+		await click(element, ".restart");
 		assert.strictEqual(score.get(), 0, "start over forgets the ratings");
 		assert.strictEqual(complete.get(), false);
 	});
 
-	it("studies both directions and lets learners choose the direction", async function () {
+	it("studies both directions as authored without a direction picker", async function () {
 		const element: Any = await deck(deckMarkup(2, `direction="both"`));
 		assert.equal(shadow(element, ".stage")!.getAttribute("aria-label"), "Card 1 of 4, Front");
 		const seen: string[] = [];
@@ -142,13 +142,33 @@ describe("studying a deck", function () {
 		}
 		assert.deepEqual(seen, ["c1:front", "c2:front", "c1:back", "c2:back"]);
 		assert.strictEqual(element.signals.complete.get(), true);
-		const select: HTMLSelectElement = shadow(element, ".options select")!;
-		select.value = "back-to-front";
-		select.dispatchEvent(new Event("change"));
-		await settle(element);
-		assert.deepEqual(visible(element), { card: "c1", side: "back" });
+		assert.isNull(shadow(element, "select"));
+		await click(element, ".restart");
+		assert.deepEqual(visible(element), { card: "c1", side: "front" });
 		assert.strictEqual(element.signals.complete.get(), false);
-		assert.equal(element.getAttribute("direction"), "both", "the learner's choice is not saved");
+		assert.equal(element.getAttribute("direction"), "both");
+	});
+
+	it("aligns Shuffle and Start over with Flip card in a narrow deck", async function () {
+		const element: Any = await deck(deckMarkup(3), { lang: "de" });
+		const row = shadow(element, ".control-row")!;
+		const shuffle = shadow(element, ".shuffle")!;
+		const flip = shadow(element, ".flip")!;
+		const restart = shadow(element, ".restart")!;
+		const midY = (box: DOMRect) => box.top + box.height / 2;
+		for (const width of [640, 300, 240]) {
+			element.parentElement.style.inlineSize = `${width}px`;
+			const [left, middle, right] = [shuffle, flip, restart].map(button => button.getBoundingClientRect());
+			assert.closeTo(left.left, row.getBoundingClientRect().left, 1);
+			assert.closeTo(right.right, row.getBoundingClientRect().right, 1);
+			assert.closeTo(midY(left), midY(middle), 1);
+			assert.closeTo(midY(right), midY(middle), 1);
+			assert.isAtMost(left.right, middle.left);
+			assert.isAtMost(middle.right, right.left);
+		}
+		await click(element, ".shuffle");
+		assert.equal(shuffle.getAttribute("aria-pressed"), "true");
+		assert.isFalse(element.hasAttribute("shuffle"));
 	});
 
 	it("brings cards back with spaced repetition until they are known", async function () {
@@ -188,26 +208,35 @@ describe("studying a deck", function () {
 		const before: string = element.outerHTML;
 		await press(element, " ");
 		await press(element, "2");
-		await click(element, ".options button");
+		await click(element, ".shuffle");
 		await click(element, ".flip");
 		await press(element, "3");
 		await settle(element);
 		assert.equal(element.outerHTML, before);
 	});
 
-	it("opens a card hint on request", async function () {
+	it("opens a card hint as a popover and closes it when the face changes", async function () {
 		const element: Any = await deck(deckMarkup(2).replace("<p>Q1</p>",
 			"<p>Q1</p><webwriter-flashcard-hint><p>Card hint</p></webwriter-flashcard-hint>"));
 		const hint: Any = element.querySelector("webwriter-flashcard-hint");
 		const toggle: HTMLButtonElement = shadow(hint, ".toggle")!;
 		const content: HTMLElement = shadow(hint, ".content")!;
 		assert.equal(toggle.getAttribute("aria-expanded"), "false");
-		assert.isTrue(content.hidden);
+		assert.isFalse(content.matches(":popover-open"));
 		assert.equal(toggle.getAttribute("aria-controls"), content.id);
 		toggle.click();
 		await settle(element);
 		assert.equal(toggle.getAttribute("aria-expanded"), "true");
-		assert.isFalse(content.hidden);
+		assert.isTrue(content.matches(":popover-open"));
+		hint.querySelector("p").click();
+		await settle(element);
+		assert.equal(visible(element).side, "front", "clicking the hint does not flip the card");
+		await click(element, ".flip");
+		assert.isFalse(content.matches(":popover-open"));
+		assert.equal(toggle.getAttribute("aria-expanded"), "false");
+		hint.classList.add("ww-beforeprint");
+		assert.equal(getComputedStyle(content).display, "block");
+		assert.equal(getComputedStyle(content).position, "static");
 	});
 
 	it("shows a legacy deck hint as ordinary text", async function () {
