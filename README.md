@@ -31,7 +31,7 @@ A deck of flashcards for vocabulary, key terms and other facts to learn by heart
 
 ## Editing
 
-Edit directly on the visible card. Use **Flip card** to edit the other side and the arrow buttons to browse the deck in document order. Use the plus button above **Next card** to add a card and start editing its front. Use the inline controls to move or remove the current card. Add a hint to a card face, then open it with its **Hint** button to edit it.
+Edit directly on the visible card. Use **Flip card** to edit the other side and the arrow buttons to browse the deck in document order. Select the deck or hover over it to reveal the authoring controls. Use the plus button above **Next card** to add a card and start editing its front. Use the inline controls to move or remove the current card. Add a hint to a card face, then open it with its **Hint** button to edit it.
 
 ## Studying
 

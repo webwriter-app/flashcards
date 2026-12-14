@@ -136,7 +136,7 @@ export abstract class FlashcardFace extends FlashcardsElement {
 		const label: string = this.#sideLabel();
 		return html`<div class="face" part="face">
 			<span class="label" part="label" aria-hidden=${editing ? "false" : "true"}>${label}</span>
-			<slot style=${`--ww-placeholder: "${label}"`}></slot>
+			<slot style=${`--ww-placeholder: var(--flashcards-placeholder-override, "${label}")`}></slot>
 			${editing && !this.hint ? html`<button type="button" class="add-hint icon-button quiet edit-only" data-ww-capture-selection="false"
 				aria-label=${this.msg("Add hint")} title=${this.msg("Add hint")} @click=${() => this.addHint()}>${icon("hint")}</button>` : nothing}
 		</div>`;

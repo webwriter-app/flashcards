@@ -144,6 +144,8 @@ export class WebwriterFlashcards extends FlashcardsElement {
 	#session: StudySession<HTMLElement> | undefined;
 	#editCard: HTMLElement | undefined;
 	#editFlipped = false;
+	#internals = this.attachInternals();
+	#selectionDocument: Document | undefined;
 	#score = signal(0);
 	#complete = signal(false);
 
@@ -163,13 +165,37 @@ export class WebwriterFlashcards extends FlashcardsElement {
 	connectedCallback(): void {
 		super.connectedCallback();
 		this.#childObserver.observe(this, { childList: true });
+		this.#observeSelection(this.editable ? this.ownerDocument : undefined);
 		for (const tag of [CARD, HINT]) void customElements.whenDefined(tag).then(() => this.#changed());
 	}
 
 	disconnectedCallback(): void {
 		super.disconnectedCallback();
 		this.#childObserver.disconnect();
+		this.#observeSelection(undefined);
 	}
+
+	/** @internal WebWriter's widget selection states. */
+	get selectionStates(): CustomStateSet {
+		return this.#internals.states;
+	}
+
+	#observeSelection(document: Document | undefined): void {
+		if (this.#selectionDocument === document) return;
+		this.#selectionDocument?.removeEventListener("selectionchange", this.#syncSelection);
+		this.#selectionDocument = document;
+		document?.addEventListener("selectionchange", this.#syncSelection);
+		this.#syncSelection();
+	}
+
+	#syncSelection = (): void => {
+		const selection = this.#selectionDocument?.getSelection();
+		if (selection && (this.contains(selection.anchorNode) || this.contains(selection.focusNode))) {
+			this.selectionStates?.add("flashcards-selection-within");
+		} else {
+			this.selectionStates?.delete("flashcards-selection-within");
+		}
+	};
 
 	/** The `<webwriter-flashcard>` children in document order. */
 	get cards(): HTMLElement[] {
@@ -200,6 +226,7 @@ export class WebwriterFlashcards extends FlashcardsElement {
 
 	protected willUpdate(changed: PropertyValues): void {
 		super.willUpdate(changed);
+		this.#observeSelection(this.isConnected && this.editable ? this.ownerDocument : undefined);
 		if (this.editable) {
 			this.#session = undefined;
 			this.chosenDirection = undefined;
@@ -479,10 +506,10 @@ export class WebwriterFlashcards extends FlashcardsElement {
 			: total ? `${position}, ${back ? this.msg("Back") : this.msg("Front")}` : this.msg("Flashcard");
 		return html`<section class="deck" part="deck">
 			<div class="header" ?hidden=${!this.prompt && !this.legacyHint}>
-				<slot name="prompt" style=${editing ? `--ww-placeholder: "${this.msg("Title or instructions (optional)")}"` : nothing}></slot>
+				<slot name="prompt" style=${editing ? `--ww-placeholder: var(--flashcards-placeholder-override, "${this.msg("Title or instructions (optional)")}")` : nothing}></slot>
 				<slot name="hint"></slot>
 			</div>
-			<div class="stage" part="stage" id="stage" tabindex=${editing ? nothing : "0"} role="group" aria-roledescription=${this.msg("Flashcard")}
+			<div class="stage" part="stage" id="stage" tabindex=${editing && total ? nothing : "0"} role="group" aria-roledescription=${this.msg("Flashcard")}
 				aria-label=${stageLabel} @click=${this.#stageClick} @keydown=${this.#stageKey}>
 				<slot name="cards"></slot>
 				${finished && session ? this.#renderSummary(session) : nothing}
@@ -501,7 +528,7 @@ export class WebwriterFlashcards extends FlashcardsElement {
 				data-ww-shortcut=${editing ? nothing : "flip"} @click=${this.#flipVisibleCard}>
 				${icon("flip")}${this.msg("Flip card")} ${editing ? nothing : html`<kbd aria-hidden="true">${this.msg("Space")}</kbd>`}
 			</button>` : nothing}
-			${editing ? html`<button type="button" class="add-card icon-button" aria-label=${this.msg("Add card")}
+			${editing ? html`<button type="button" class="add-card icon-button edit-only" aria-label=${this.msg("Add card")}
 				title=${this.msg("Add card")} @click=${() => this.addCard()}>${icon("add")}</button>`
 			: html`<div class="ratings" role="group" aria-labelledby="rate-label" ?hidden=${!flipped}>
 				<span class="rate-label" id="rate-label">${this.msg("How well did you know it?")}</span>

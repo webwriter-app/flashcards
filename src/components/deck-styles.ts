@@ -10,12 +10,27 @@ export const deckStyles: CSSResult = css`
 		color: var(--ww-text-color, inherit);
 		font-family: var(--ww-font-family, inherit);
 
+		--flashcards-edit-control-visibility: hidden;
+		--flashcards-placeholder-override: "";
 		--flashcards-muted: color-mix(in srgb, currentColor 72%, transparent);
 		--flashcards-border: var(--ww-border-color, color-mix(in srgb, currentColor 30%, transparent));
 		--flashcards-again: var(--ww-danger, #b3261e);
 		--flashcards-hard: var(--ww-warning, #8a5a00);
 		--flashcards-good: var(--ww-success, #1b7a3d);
 		--flashcards-easy: var(--ww-focus-color, #0b5cad);
+	}
+
+	/* Reset the overrides so controls inherit their containing face's visibility. */
+	:host(:is(:focus-within, :state(ww-element-selected), :state(ww-element-capture-selected), :state(flashcards-selection-within))) {
+		--flashcards-edit-control-visibility: initial;
+		--flashcards-placeholder-override: initial;
+	}
+
+	@media (any-hover: hover) {
+		:host(:hover) {
+			--flashcards-edit-control-visibility: initial;
+			--flashcards-placeholder-override: initial;
+		}
 	}
 
 	.deck {

@@ -4,7 +4,7 @@ import "../src/widgets/webwriter-flashcard-front";
 import "../src/widgets/webwriter-flashcard-back";
 import "../src/widgets/webwriter-flashcard-hint";
 import { readWidgetOption, widgetDeclarations } from "@webwriter/widget/widget-options";
-import { assert, deckMarkup, key, mount, settle, setup, shadow, unmount, visible, type Any } from "./helpers";
+import { assert, deckMarkup, key, mount, settle, setup, shadow, unmount, until, visible, type Any } from "./helpers";
 
 setup();
 
@@ -24,6 +24,32 @@ async function click(element: Any, selector: string): Promise<void> {
 
 describe("editing a deck", function () {
 	afterEach(unmount);
+
+	it("shows authoring controls when the deck is selected, focused, or has the text caret", async function () {
+		const selection = document.getSelection()!;
+		selection.removeAllRanges();
+		const element: Any = await editDeck();
+		const front = element.cards[0].querySelector("webwriter-flashcard-front");
+		const flip = shadow<HTMLButtonElement>(element, ".flip")!;
+		const actions = [shadow(element, ".add-card")!, shadow(element, ".edit-actions")!, shadow(front, ".add-hint")!];
+		const visibility = () => actions.map(action => getComputedStyle(action).visibility);
+		assert.deepEqual(visibility(), ["hidden", "hidden", "hidden"]);
+		assert.equal(getComputedStyle(flip).visibility, "visible");
+		assert.equal(getComputedStyle(shadow(front, "slot")!).getPropertyValue("--ww-placeholder").trim(), '""');
+
+		element.selectionStates.add("ww-element-selected");
+		assert.deepEqual(visibility(), ["visible", "visible", "visible"]);
+		assert.equal(getComputedStyle(shadow(front, "slot")!).getPropertyValue("--ww-placeholder").trim(), '"Front"');
+		element.selectionStates.delete("ww-element-selected");
+
+		flip.focus();
+		assert.deepEqual(visibility(), ["visible", "visible", "visible"]);
+		flip.blur();
+		selection.collapse(front.querySelector("p").firstChild, 0);
+		await until(() => visibility().every(value => value === "visible"), "reveal authoring controls for a caret in the card");
+		selection.removeAllRanges();
+		await until(() => visibility().every(value => value === "hidden"), "hide authoring controls after leaving the deck");
+	});
 
 	it("shows one editable face with the reading layout and browses cards in document order", async function () {
 		const element: Any = await editDeck(deckMarkup(3, 'direction="back-to-front" shuffle'));

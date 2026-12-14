@@ -150,7 +150,7 @@ export class WebwriterFlashcardHint extends FlashcardsElement {
 			</div>
 			<div class="content" part="content" id=${this.#id} ?hidden=${!open}>
 				<div class="print-title title">${icon("hint")}${this.msg("Hint")}</div>
-				<slot style=${editing ? `--ww-placeholder: "${this.msg("Hint")}"` : nothing}></slot>
+				<slot style=${editing ? `--ww-placeholder: var(--flashcards-placeholder-override, "${this.msg("Hint")}")` : nothing}></slot>
 			</div>`;
 	}
 }
