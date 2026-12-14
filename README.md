@@ -13,19 +13,25 @@ A deck of flashcards for vocabulary, key terms and other facts to learn by heart
 ```html
 <webwriter-flashcards direction="front-to-back">
 	<p>Vocabulary: at the market</p>
-	<webwriter-flashcard-hint><p>Say the word out loud before you flip the card.</p></webwriter-flashcard-hint>
 	<webwriter-flashcard>
-		<webwriter-flashcard-front><p>the apple</p></webwriter-flashcard-front>
+		<webwriter-flashcard-front>
+			<p>the apple</p>
+			<webwriter-flashcard-hint><p>It can be red or green.</p></webwriter-flashcard-hint>
+		</webwriter-flashcard-front>
 		<webwriter-flashcard-back><p>der Apfel</p></webwriter-flashcard-back>
 	</webwriter-flashcard>
 </webwriter-flashcards>
 ```
 
-- The deck's children, in this order: an optional `<p>` with a title or instructions, an optional `<webwriter-flashcard-hint>` for the whole deck, then one or more `<webwriter-flashcard>`. The children need no `slot` attributes; their roles follow from their tags and order.
+- Start the deck with an optional `<p>` for its title or instructions, then add one or more `<webwriter-flashcard>` children. The widget assigns roles from their tags and order. Older deck-level hints display as ordinary text.
 - Each `<webwriter-flashcard>` holds exactly one `<webwriter-flashcard-front>` and then one `<webwriter-flashcard-back>`.
 - A side holds flow content: paragraphs with formatting and links, MathML (`<math>`, with `display="block"` for a formula on its own line), lists, tables, `<picture><img src alt></picture>`, `<figure>`, `<audio controls src>` and `<video controls src>`. Give every image an `alt` and every formula an `alttext`: they are the card's text for screen readers. A side may end with one `<webwriter-flashcard-hint>`.
 - A `<webwriter-flashcard-hint>` holds one or more `<p>`. Learners open it with a button; on paper it is printed open.
 - `direction` is `front-to-back` (default), `back-to-front`, `mixed` (each card from a random side) or `both` (every card from the front, then every card from the back). `shuffle` and `spaced-repetition` are boolean attributes.
+
+## Editing
+
+Edit directly on the visible card. Use **Flip card** to edit the other side and the arrow buttons to browse the deck in document order. Use the plus button above **Next card** to add a card and start editing its front. Use the inline controls to move or remove the current card. Add a hint to a card face, then open it with its **Hint** button to edit it.
 
 ## Studying
 
@@ -61,8 +67,8 @@ front, from a random side or in both directions, and shuffle the deck. With `spa
 within the session until they are known. The learner's progress stays in memory: the authored HTML is the only
 thing that is saved.
 
-Children, in this order: an optional `<p>` as title or instructions, an optional `<webwriter-flashcard-hint>`, then
-one or more `<webwriter-flashcard>`. No `slot` attributes are needed.
+Children, in this order: an optional `<p>` as title or instructions, then one or more `<webwriter-flashcard>`.
+A deck-level hint from an older deck is displayed as ordinary text. No `slot` attributes are needed.
 
 Keys: Space (or Enter on the card) flips the card, the arrow keys move to the previous and next card, 1 to 4 rate it.
 
@@ -82,7 +88,7 @@ Keys: Space (or Enter on the card) flips the card, the arrow keys move to the pr
 
 **Slots:**
 - `prompt`: The first direct `<p>` child: a title or instructions.
-- `hint`: The first direct `<webwriter-flashcard-hint>` child.
+- `hint`: Legacy deck-level hint content, displayed as ordinary text.
 - `cards`: The `<webwriter-flashcard>` children.
 
 **CSS parts:**
@@ -115,8 +121,8 @@ Keys: Space (or Enter on the card) flips the card, the arrow keys move to the pr
 ## `WebwriterFlashcard` (`<webwriter-flashcard>`)
 
 One card of a `<webwriter-flashcards>` deck: a `<webwriter-flashcard-front>` and a `<webwriter-flashcard-back>`, in
-this order. The deck shows one card at a time and turns it over; in edit mode, the card shows both sides next to
-each other with controls to move and remove it. Outside a deck, and on paper, it shows both sides.
+this order. The deck shows one side at a time for both study and editing. Outside a deck, and on paper,
+it shows both sides.
 
 **Slots:**
 - `front`: The `<webwriter-flashcard-front>` child.
@@ -166,9 +172,8 @@ optionally a `<webwriter-flashcard-hint>` as the last child.
 
 ## `WebwriterFlashcardHint` (`<webwriter-flashcard-hint>`)
 
-A hint that learners open on request: one or more `<p>`. As a direct child of `<webwriter-flashcards>` (after the
-title), it is a hint on the whole deck; as the last child of a `<webwriter-flashcard-front>` or
-`<webwriter-flashcard-back>`, it is a hint on that side of one card. It opens with a button and is printed open.
+A hint is one or more `<p>` at the end of a `<webwriter-flashcard-front>` or `<webwriter-flashcard-back>`.
+It opens with a button and is printed open.
 
 **Slots:**
 - default: One or more `<p>`.
@@ -188,7 +193,6 @@ Markup from the package's snippets: the most complete example of each widget var
 ```html
 <webwriter-flashcards direction="both" shuffle="">
 	<p>Vocabulary: at the market</p>
-	<webwriter-flashcard-hint><p>Say the word out loud before you flip the card.</p></webwriter-flashcard-hint>
 	<webwriter-flashcard>
 		<webwriter-flashcard-front><p lang="en">the apple</p></webwriter-flashcard-front>
 		<webwriter-flashcard-back><p lang="de">der Apfel</p></webwriter-flashcard-back>

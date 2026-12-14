@@ -4,7 +4,7 @@ import "../src/widgets/webwriter-flashcard-front";
 import "../src/widgets/webwriter-flashcard-back";
 import "../src/widgets/webwriter-flashcard-hint";
 import { readWidgetOption, widgetDeclarations } from "@webwriter/widget/widget-options";
-import { assert, deckMarkup, key, mount, settle, setup, shadow, unmount, type Any } from "./helpers";
+import { assert, deckMarkup, key, mount, settle, setup, shadow, unmount, visible, type Any } from "./helpers";
 
 setup();
 
@@ -17,80 +17,141 @@ async function editDeck(markup: string = deckMarkup()): Promise<Any> {
 
 const ids = (element: Any): string => element.cards.map((card: Element) => card.id).join();
 
+async function click(element: Any, selector: string): Promise<void> {
+	shadow<HTMLButtonElement>(element, selector)!.click();
+	await settle(element);
+}
+
 describe("editing a deck", function () {
 	afterEach(unmount);
 
-	it("shows every card with both sides and no study controls", async function () {
-		const element: Any = await editDeck();
-		assert.isNull(shadow(element, ".flip"));
-		assert.isNull(shadow(element, ".stage"));
+	it("shows one editable face with the reading layout and browses cards in document order", async function () {
+		const element: Any = await editDeck(deckMarkup(3, 'direction="back-to-front" shuffle'));
+		const original: string = element.innerHTML;
+		const stage = shadow(element, ".stage")!;
+		const front = element.cards[0].querySelector("webwriter-flashcard-front p");
+		assert.ok(shadow(element, ".flip"));
+		assert.isNull(shadow(element, ".ratings"));
 		assert.deepEqual(shadow<HTMLSlotElement>(element, `slot[name="cards"]`)!.assignedElements().map(card => card.id), ["c1", "c2", "c3"]);
-		for (const card of element.cards) {
-			assert.notEqual(getComputedStyle(shadow(card, ".card")!).display, "none");
-			assert.isFalse(shadow(card, ".side.back")!.inert);
-			assert.ok(shadow(card, ".toolbar"), "each card has its controls");
-		}
-		assert.equal(shadow(element.cards[1], ".number")!.textContent, "Card 2");
-		assert.equal(shadow(element.querySelector("webwriter-flashcard-back"), ".label")!.textContent, "Back");
+		assert.deepEqual(visible(element), { card: "c1", side: "front" });
+		assert.strictEqual(getComputedStyle(shadow(element.cards[1], ".card")!).display, "none");
+		assert.isTrue(shadow(element.cards[0], ".side.back")!.inert);
+		assert.isTrue(front.isContentEditable);
+		front.click();
+		key(front, " ");
+		key(front, "ArrowRight");
+		await settle(element);
+		assert.deepEqual(visible(element), { card: "c1", side: "front" }, "text input does not act on the deck");
+		await click(element, ".flip");
+		assert.deepEqual(visible(element), { card: "c1", side: "back" });
+		assert.equal(stage.getAttribute("aria-label"), "Card 1 of 3, Back");
+		await click(element, '[aria-label="Next card"]');
+		assert.deepEqual(visible(element), { card: "c2", side: "front" });
+		const next = shadow<HTMLButtonElement>(element, '[aria-label="Next card"]')!;
+		next.focus();
+		await click(element, '[aria-label="Next card"]');
+		assert.isTrue(next.disabled);
+		assert.strictEqual(element.shadowRoot.activeElement, shadow(element, ".flip"), "keyboard focus stays in the deck at the end");
+		await click(element, '[aria-label="Previous card"]');
+		await click(element, '[aria-label="Previous card"]');
+		assert.deepEqual(visible(element), { card: "c1", side: "front" });
+		assert.strictEqual(element.innerHTML, original, "navigation does not change authored HTML");
+		assert.strictEqual(element.signals.score.get(), 0);
+		assert.isFalse(element.signals.complete.get());
 	});
 
 	it("adds a card with an empty front and back after the last card", async function () {
 		const element: Any = await editDeck(deckMarkup(1, "", "<p>Title</p>") + "");
 		element.append(document.createComment("kept"));
 		await settle(element);
-		await (shadow(element, ".add-card") as HTMLButtonElement).click();
-		await settle(element);
+		await click(element, ".add-card");
 		assert.lengthOf(element.cards, 2);
 		const card: Element = element.cards[1];
 		assert.equal(card.innerHTML, "<webwriter-flashcard-front><p></p></webwriter-flashcard-front><webwriter-flashcard-back><p></p></webwriter-flashcard-back>");
+		assert.notEqual(getComputedStyle(shadow(card, ".card")!).display, "none", "the new card is ready to edit");
+		assert.isFalse(shadow(card, ".side.front")!.inert);
 		assert.strictEqual(element.lastChild.nodeType, Node.COMMENT_NODE, "other children stay where they are");
 	});
 
 	it("moves cards and removes them, but keeps the last one", async function () {
 		const element: Any = await editDeck();
-		const [first, second, third] = element.cards;
-		assert.isTrue((shadow(first, ".toolbar button") as HTMLButtonElement).disabled, "the first card cannot move up");
-		(shadow(third, `.toolbar button[aria-label="Move card up"]`) as HTMLButtonElement).click();
-		await settle(element);
-		assert.equal(ids(element), "c1,c3,c2");
-		(shadow(first, `.toolbar button[aria-label="Move card down"]`) as HTMLButtonElement).click();
-		await settle(element);
-		assert.equal(ids(element), "c3,c1,c2");
-		assert.equal(shadow(first, ".number")!.textContent, "Card 2", "the numbers follow the order");
-		for (const card of [second, third]) {
-			(shadow(card, `.toolbar button[aria-label="Remove card"]`) as HTMLButtonElement).click();
-			await settle(element);
-		}
-		assert.equal(ids(element), "c1");
-		assert.isTrue((shadow(first, `.toolbar button[aria-label="Remove card"]`) as HTMLButtonElement).disabled);
-		element.removeCard(first);
+		const moveUp = '[aria-label="Move card up"]';
+		const moveDown = '[aria-label="Move card down"]';
+		const remove = '[aria-label="Remove card"]';
+		assert.isTrue(shadow<HTMLButtonElement>(element, moveUp)!.disabled);
+		await click(element, '[aria-label="Next card"]');
+		await click(element, ".flip");
+		await click(element, moveUp);
+		assert.equal(ids(element), "c2,c1,c3");
+		assert.deepEqual(visible(element), { card: "c2", side: "back" }, "moving keeps the same face visible");
+		await click(element, moveDown);
+		assert.equal(ids(element), "c1,c2,c3");
+		await click(element, remove);
+		assert.deepEqual(visible(element), { card: "c3", side: "front" });
+		await click(element, remove);
+		assert.deepEqual(visible(element), { card: "c1", side: "front" });
+		assert.isTrue(shadow<HTMLButtonElement>(element, remove)!.disabled);
+		element.removeCard(element.cards[0]);
 		assert.lengthOf(element.cards, 1);
 	});
 
-	it("adds a title and a hint to the deck, and a hint to a side", async function () {
+	it("adds a deck title and allows hints on card faces", async function () {
 		const element: Any = await editDeck(deckMarkup(1));
-		(shadow(element, ".edit-actions button") as HTMLButtonElement).click();
-		await settle(element);
+		await click(element, ".add-title");
 		assert.equal(element.firstElementChild.localName, "p");
-		(shadow(element, ".edit-actions button") as HTMLButtonElement).click();
-		await settle(element);
-		assert.equal(element.children[1].localName, "webwriter-flashcard-hint");
-		assert.isNull(shadow(element, ".edit-actions button"), "nothing left to add");
+		assert.isNull(shadow(element, ".add-title"));
+		assert.isNull(shadow(element, '[aria-label="Add hint"]'));
+		assert.isNull(element.querySelector(":scope > webwriter-flashcard-hint"));
 		const front: Any = element.querySelector("webwriter-flashcard-front");
 		(shadow(front, ".add-hint") as HTMLButtonElement).click();
 		await settle(element);
 		assert.equal(front.lastElementChild.localName, "webwriter-flashcard-hint");
 		assert.isNull(shadow(front, ".add-hint"));
 		const hint: Any = front.lastElementChild;
+		assert.isFalse(shadow(hint, ".content")!.hidden, "the added side hint opens for editing");
 		(shadow(hint, `button[aria-label="Remove hint"]`) as HTMLButtonElement).click();
 		await settle(element);
 		assert.isNull(front.querySelector("webwriter-flashcard-hint"));
+	});
+
+	it("keeps authored edits when flipping and reacts when the visible card is removed externally", async function () {
+		const element: Any = await editDeck();
+		const first = element.cards[0];
+		await click(element, ".flip");
+		const answer = first.querySelector("webwriter-flashcard-back p");
+		answer.textContent = "Revised answer";
+		await click(element, '[aria-label="Next card"]');
+		element.cards[1].remove();
+		await settle(element);
+		assert.deepEqual(visible(element), { card: "c1", side: "front" });
+		await click(element, ".flip");
+		assert.strictEqual(first.querySelector("webwriter-flashcard-back p"), answer);
+		assert.equal(answer.textContent, "Revised answer");
 	});
 
 	it("keeps and shows children it does not know", async function () {
 		const element: Any = await editDeck(deckMarkup(1, "", "<p>Title</p><p>Extra</p>"));
 		const other: HTMLSlotElement = shadow(element, `slot[name="other"]`)!;
 		assert.deepEqual(other.assignedElements().map(node => node.textContent), ["Extra"]);
+	});
+
+	it("fits the editing controls at a narrow width and shows both faces on paper", async function () {
+		const element: Any = await editDeck();
+		element.parentElement.style.inlineSize = "300px";
+		assert.isAtMost(element.scrollWidth, element.clientWidth);
+		assert.isNull(shadow(element, '[part~="options"]'), "the editor does not need a floating options panel");
+		const add = shadow(element, 'button[aria-label="Add card"]')!;
+		const next = shadow(element, 'button[aria-label="Next card"]')!;
+		assert.isEmpty(add.textContent!.trim(), "Add card is an icon button");
+		assert.closeTo(add.getBoundingClientRect().right, next.getBoundingClientRect().right, 1);
+		assert.isBelow(add.getBoundingClientRect().bottom, next.getBoundingClientRect().top);
+		for (const card of element.cards) card.classList.add("ww-beforeprint");
+		element.classList.add("ww-beforeprint");
+		for (const card of element.cards) {
+			assert.notEqual(getComputedStyle(shadow(card, ".card")!).display, "none");
+			assert.equal(getComputedStyle(shadow(card, ".side.back")!).visibility, "visible");
+		}
+		assert.equal(getComputedStyle(shadow(element, ".edit-actions")!).display, "none");
 	});
 
 	it("declares its settings for the drawer and keeps keys to the editor", async function () {
@@ -110,15 +171,25 @@ describe("editing a deck", function () {
 	});
 
 	it("starts a fresh session when the author previews the deck", async function () {
-		const element: Any = await editDeck();
+		const markup = deckMarkup(3, 'direction="back-to-front"')
+			.replace("<p>A2</p>", "<p>A2</p><webwriter-flashcard-hint><p>Hint</p></webwriter-flashcard-hint>");
+		const element: Any = await editDeck(markup);
+		const hint = element.querySelector("webwriter-flashcard-hint");
+		assert.isTrue(shadow(hint, ".content")!.hidden);
+		await click(element, '[aria-label="Next card"]');
+		await click(element, ".flip");
+		shadow<HTMLButtonElement>(hint, ".toggle")!.click();
+		await settle(element);
+		assert.isFalse(shadow(hint, ".content")!.hidden);
 		const root: HTMLElement = element.parentElement;
 		root.removeAttribute("contenteditable");
 		await settle(element);
-		assert.ok(shadow(element, ".flip"));
+		assert.deepEqual(visible(element), { card: "c1", side: "back" });
+		assert.isTrue(shadow(hint, ".content")!.hidden, "the author's open hint is separate from the learner's");
 		assert.strictEqual(element.signals.score.get(), 0);
 		root.setAttribute("contenteditable", "");
 		await settle(element);
-		assert.isNull(shadow(element, ".flip"));
+		assert.deepEqual(visible(element), { card: "c2", side: "back" });
 	});
 });
 

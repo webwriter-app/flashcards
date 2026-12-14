@@ -45,25 +45,13 @@ export const deckStyles: CSSResult = css`
 		gap: 0.35rem;
 	}
 
-	.header:empty {
+	.header[hidden] {
 		display: none;
 	}
 
 	slot[name="prompt"]::slotted(p) {
 		margin: 0;
 		font-weight: 600;
-	}
-
-	.edit-actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
-	}
-
-	.helper {
-		margin: 0;
-		font-size: 0.875em;
-		color: var(--flashcards-muted);
 	}
 
 	.stage {
@@ -124,6 +112,20 @@ export const deckStyles: CSSResult = css`
 		align-items: center;
 		justify-content: center;
 		gap: 0.5rem;
+	}
+
+	.controls.editing {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	}
+
+	.controls.editing .flip {
+		grid-column: 2;
+	}
+
+	.add-card {
+		grid-column: 3;
+		justify-self: end;
 	}
 
 	.flip,
@@ -224,14 +226,12 @@ export const deckStyles: CSSResult = css`
 		background: color-mix(in srgb, currentColor 10%, var(--ww-surface, Canvas));
 	}
 
-	.card-list {
+	.edit-actions {
 		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-	}
-
-	.add-card {
-		align-self: flex-start;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 0.25rem;
+		font-size: 0.875em;
 	}
 
 	@container (max-width: 30rem) {

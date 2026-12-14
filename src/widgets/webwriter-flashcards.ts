@@ -19,12 +19,10 @@ declare global {
 }
 
 /** @internal How a card shows itself: the deck tells it. */
-export type CardView =
-	| { mode: "edit"; index: number; count: number }
-	| { mode: "study"; active: boolean; flipped: boolean; reversed: boolean };
+export type CardView = { active: boolean; flipped: boolean; reversed: boolean };
 
 const CARD: string = "webwriter-flashcard";
-const HINT: string = "webwriter-flashcard-hint";
+const HINT = "webwriter-flashcard-hint";
 const INTERACTIVE: string = "a[href], audio, video, button, input, select, textarea, summary, label, details, [contenteditable], [tabindex]";
 
 function directionLabel(widget: { msg: MsgFn }, direction: Direction): string {
@@ -60,13 +58,13 @@ function ratingLabel(widget: { msg: MsgFn }, rating: Rating): string {
  * within the session until they are known. The learner's progress stays in memory: the authored HTML is the only
  * thing that is saved.
  *
- * Children, in this order: an optional `<p>` as title or instructions, an optional `<webwriter-flashcard-hint>`, then
- * one or more `<webwriter-flashcard>`. No `slot` attributes are needed.
+ * Children, in this order: an optional `<p>` as title or instructions, then one or more `<webwriter-flashcard>`.
+ * A deck-level hint from an older deck is displayed as ordinary text. No `slot` attributes are needed.
  *
  * Keys: Space (or Enter on the card) flips the card, the arrow keys move to the previous and next card, 1 to 4 rate it.
  *
  * @slot prompt - The first direct `<p>` child: a title or instructions.
- * @slot hint - The first direct `<webwriter-flashcard-hint>` child.
+ * @slot hint - Legacy deck-level hint content, displayed as ordinary text.
  * @slot cards - The `<webwriter-flashcard>` children.
  * @part deck - The frame around the deck.
  * @part stage - The area that shows the current card, or the results at the end of a round.
@@ -144,6 +142,8 @@ export class WebwriterFlashcards extends FlashcardsElement {
 	@state() private accessor announcement: string = "";
 
 	#session: StudySession<HTMLElement> | undefined;
+	#editCard: HTMLElement | undefined;
+	#editFlipped = false;
 	#score = signal(0);
 	#complete = signal(false);
 
@@ -181,7 +181,7 @@ export class WebwriterFlashcards extends FlashcardsElement {
 		return first instanceof HTMLParagraphElement ? first : undefined;
 	}
 
-	private get hint(): HTMLElement | undefined {
+	private get legacyHint(): HTMLElement | undefined {
 		return Array.from(this.children).find((child): child is HTMLElement => child.localName === HINT);
 	}
 
@@ -192,12 +192,10 @@ export class WebwriterFlashcards extends FlashcardsElement {
 
 	/** @internal How a card shows itself. Undefined for an element that is not a card of this deck. */
 	cardView(card: Element): CardView | undefined {
-		const cards: HTMLElement[] = this.cards;
-		const index: number = cards.indexOf(card as HTMLElement);
-		if (index < 0) return undefined;
-		if (this.editable) return { mode: "edit", index, count: cards.length };
+		if (card.parentElement !== this || card.localName !== CARD) return undefined;
+		if (this.editable) return { active: this.#editCard === card, flipped: this.#editFlipped, reversed: false };
 		const current: StudyItem<HTMLElement> | undefined = this.#session?.current;
-		return { mode: "study", active: current?.key === card, flipped: Boolean(this.#session?.flipped), reversed: Boolean(current?.reversed) };
+		return { active: current?.key === card, flipped: Boolean(this.#session?.flipped), reversed: Boolean(current?.reversed) };
 	}
 
 	protected willUpdate(changed: PropertyValues): void {
@@ -206,6 +204,10 @@ export class WebwriterFlashcards extends FlashcardsElement {
 			this.#session = undefined;
 			this.chosenDirection = undefined;
 			this.chosenShuffle = undefined;
+			if (this.#editCard?.parentElement !== this) {
+				this.#editCard = this.cards[0];
+				this.#editFlipped = false;
+			}
 		} else if (!this.#session || changed.has("direction") || changed.has("shuffle") || changed.has("spacedRepetition")) {
 			if (changed.has("direction")) this.chosenDirection = undefined;
 			if (changed.has("shuffle")) this.chosenShuffle = undefined;
@@ -217,7 +219,7 @@ export class WebwriterFlashcards extends FlashcardsElement {
 	protected updated(changed: PropertyValues): void {
 		super.updated(changed);
 		const prompt: HTMLParagraphElement | undefined = this.prompt;
-		const hint: HTMLElement | undefined = this.hint;
+		const hint: HTMLElement | undefined = this.legacyHint;
 		const cards: HTMLElement[] = this.cards;
 		this.#assign("prompt", prompt ? [prompt] : []);
 		this.#assign("hint", hint ? [hint] : []);
@@ -226,7 +228,11 @@ export class WebwriterFlashcards extends FlashcardsElement {
 		this.#assign("other", Array.from(this.childNodes).filter((node): node is Element | Text =>
 			!known.has(node) && (node instanceof Element || (node instanceof Text && node.data.trim() !== ""))));
 		for (const card of cards) (card as HTMLElement & { requestUpdate?(): void }).requestUpdate?.();
-		if (!this.editable) this.#pauseHiddenMedia();
+		const current = this.#session?.current;
+		const visible = this.editable
+			? this.#face(this.#editCard, this.#editFlipped)
+			: this.#face(current?.key, Boolean(current?.reversed) !== Boolean(this.#session?.flipped));
+		this.#pauseHiddenMedia(visible);
 	}
 
 	#assign(name: string, nodes: (Element | Text)[]): void {
@@ -254,16 +260,13 @@ export class WebwriterFlashcards extends FlashcardsElement {
 		this.#complete.set(this.#session?.complete ?? false);
 	}
 
-	/** The face element a learner sees now, or would see after flipping. */
-	#face(item: StudyItem<HTMLElement> | undefined, flipped: boolean): Element | null {
-		if (!item) return null;
-		const back: boolean = item.reversed !== flipped;
-		return item.key.querySelector(`:scope > webwriter-flashcard-${back ? "back" : "front"}`);
+	#face(card: HTMLElement | undefined, back: boolean): Element | null {
+		return card?.querySelector(`:scope > webwriter-flashcard-${back ? "back" : "front"}`) ?? null;
 	}
 
-	#pauseHiddenMedia(): void {
-		const visible: Element | null = this.#face(this.#session?.current, Boolean(this.#session?.flipped));
+	#pauseHiddenMedia(visible: Element | null): void {
 		for (const media of this.querySelectorAll<HTMLMediaElement>("audio, video")) {
+			if (this.editable && !media.closest(CARD)) continue;
 			if (!media.paused && !visible?.contains(media)) media.pause();
 		}
 	}
@@ -277,7 +280,7 @@ export class WebwriterFlashcards extends FlashcardsElement {
 		}
 		const item: StudyItem<HTMLElement> | undefined = session.current;
 		const back: boolean = Boolean(item?.reversed) !== session.flipped;
-		const face: Element | null = this.#face(item, session.flipped);
+		const face: Element | null = this.#face(item?.key, back);
 		const side: string = back ? this.msg("Back") : this.msg("Front");
 		this.announcement = `${side}: ${face ? spokenText(face, this.msg("Audio")) : ""}`;
 	}
@@ -290,17 +293,23 @@ export class WebwriterFlashcards extends FlashcardsElement {
 	#act(change: (session: StudySession<HTMLElement>) => boolean | void): boolean {
 		const session: StudySession<HTMLElement> | undefined = this.#session;
 		if (this.editable || !session) return false;
-		const focused: Element | null = this.renderRoot instanceof ShadowRoot ? this.renderRoot.activeElement : null;
 		if (change(session) === false) return false;
 		this.#announceCard();
 		this.#changed();
+		this.#keepControlFocus();
+		return true;
+	}
+
+	#keepControlFocus(): void {
+		const focused: Element | null | undefined = this.shadowRoot?.activeElement;
+		if (!focused) return;
 		void this.updateComplete.then(() => {
-			if (!focused || focused.isConnected && !focused.closest("[hidden]") && !(focused as HTMLButtonElement).disabled) return;
+			if (focused.isConnected && !focused.closest("[hidden]") && !focused.matches(":disabled")) return;
+			if (this.shadowRoot?.activeElement && this.shadowRoot.activeElement !== focused) return;
 			const target: HTMLElement | undefined = [".flip", ".summary-actions button", ".stage"]
 				.map(selector => this.renderRoot.querySelector<HTMLElement>(selector)).find(Boolean) ?? undefined;
 			target?.focus();
 		});
-		return true;
 	}
 
 	/** Flips the current card. */
@@ -364,6 +373,31 @@ export class WebwriterFlashcards extends FlashcardsElement {
 		this.restart();
 	}
 
+	#selectEditCard(card: HTMLElement): void {
+		if (!this.editable || card.parentElement !== this) return;
+		this.#editCard = card;
+		this.#editFlipped = false;
+		this.requestUpdate();
+	}
+
+	#stepEditCard(delta: -1 | 1): void {
+		const cards = this.cards;
+		const index = this.#editCard ? cards.indexOf(this.#editCard) : -1;
+		const target = index < 0 ? undefined : cards[index + delta];
+		if (!target) return;
+		this.#selectEditCard(target);
+		this.#keepControlFocus();
+	}
+
+	#flipVisibleCard = (): void => {
+		if (!this.editable) {
+			this.flip();
+		} else if (this.#editCard?.parentElement === this) {
+			this.#editFlipped = !this.#editFlipped;
+			this.requestUpdate();
+		}
+	};
+
 	/** Adds an empty card after the last card (edit mode). */
 	addCard(): void {
 		if (!this.isConnected || !this.editable) return;
@@ -376,6 +410,7 @@ export class WebwriterFlashcards extends FlashcardsElement {
 		}
 		const last: HTMLElement | undefined = this.cards.at(-1);
 		transaction(this, () => (last ? last.after(card) : this.append(card)));
+		this.#selectEditCard(card);
 		this.placeCaret(card.querySelector("p")!);
 	}
 
@@ -386,12 +421,18 @@ export class WebwriterFlashcards extends FlashcardsElement {
 		const target: HTMLElement | undefined = cards[index + delta];
 		if (!this.editable || index < 0 || !target) return;
 		transaction(this, () => (delta < 0 ? target.before(card) : target.after(card)));
+		this.requestUpdate();
+		this.#keepControlFocus();
 	}
 
 	/** @internal Removes a card (edit mode). The last card stays. */
 	removeCard(card: HTMLElement): void {
-		if (!this.editable || !this.cards.includes(card) || this.cards.length < 2) return;
+		const cards = this.cards;
+		const index = cards.indexOf(card);
+		if (!this.editable || index < 0 || cards.length < 2) return;
 		transaction(this, () => card.remove());
+		if (card === this.#editCard) this.#selectEditCard(cards[index + 1] ?? cards[index - 1]);
+		this.#keepControlFocus();
 	}
 
 	#addPrompt = (): void => {
@@ -401,19 +442,9 @@ export class WebwriterFlashcards extends FlashcardsElement {
 		this.placeCaret(paragraph);
 	};
 
-	#addHint = (): void => {
-		if (!this.isConnected || !this.editable || this.hint) return;
-		const hint: HTMLElement = this.ownerDocument.createElement(HINT);
-		const paragraph: HTMLParagraphElement = this.ownerDocument.createElement("p");
-		hint.append(paragraph);
-		const prompt: HTMLParagraphElement | undefined = this.prompt;
-		transaction(this, () => (prompt ? prompt.after(hint) : this.prepend(hint)));
-		this.placeCaret(paragraph);
-	};
-
 	/** A click on the card flips it, unless it was on a control or a link in the card, or selected text. */
 	#stageClick = (event: MouseEvent): void => {
-		if (event.button !== 0 || !this.#session?.current) return;
+		if (this.editable || event.button !== 0 || !this.#session?.current) return;
 		const path: EventTarget[] = event.composedPath();
 		const end: number = path.indexOf(this);
 		if (path.slice(0, end < 0 ? path.length : end).some(node => node instanceof Element && node.matches(INTERACTIVE) && !node.classList.contains("stage"))) return;
@@ -423,90 +454,98 @@ export class WebwriterFlashcards extends FlashcardsElement {
 
 	/** Enter on the focused card flips it, as a click does. */
 	#stageKey = (event: KeyboardEvent): void => {
-		if (event.key !== "Enter" || event.target !== event.currentTarget || event.repeat) return;
+		if (this.editable || event.key !== "Enter" || event.target !== event.currentTarget || event.repeat) return;
 		event.preventDefault();
 		this.flip();
 	};
 
 	render(): TemplateResult {
 		void this.revision;
-		return this.editable ? this.#renderEditor() : this.#renderStudy();
-	}
-
-	#renderEditor(): TemplateResult {
-		const placeholder: string = `"${this.msg("Title or instructions (optional)")}"`;
-		return html`<section class="deck editing" part="deck">
-			<div class="header">
-				<slot name="prompt" style=${`--ww-placeholder: ${placeholder}`}></slot>
-				<slot name="hint"></slot>
-				<div class="edit-actions edit-only" data-ww-capture-selection="false">
-					${this.prompt ? nothing : html`<button type="button" @click=${this.#addPrompt}>${icon("add")}${this.msg("Add title")}</button>`}
-					${this.hint ? nothing : html`<button type="button" @click=${this.#addHint}>${icon("hint")}${this.msg("Add hint")}</button>`}
-				</div>
-			</div>
-			<p class="helper edit-only">${this.msg("Learners see one card at a time, flip it and rate how well they knew it. Try it in Preview.")}</p>
-			<div class="card-list"><slot name="cards"></slot></div>
-			<button type="button" class="add-card edit-only" data-ww-capture-selection="false" @click=${() => this.addCard()}>${icon("add")}${this.msg("Add card")}</button>
-			<slot name="other"></slot>
-		</section>`;
-	}
-
-	#renderStudy(): TemplateResult {
+		const editing: boolean = this.editable;
 		const session: StudySession<HTMLElement> | undefined = this.#session;
-		const total: number = session?.items.length ?? 0;
-		const finished: boolean = !session || session.finished;
+		const cards: HTMLElement[] = this.cards;
+		const editIndex: number = this.#editCard ? cards.indexOf(this.#editCard) : -1;
+		const total: number = editing ? cards.length : session?.items.length ?? 0;
+		const finished: boolean = !editing && (!session || session.finished);
 		const spaced: boolean = Boolean(session?.options.spaced);
-		const back: boolean = Boolean(session?.current?.reversed) !== Boolean(session?.flipped);
+		const flipped: boolean = editing ? this.#editFlipped : Boolean(session?.flipped);
+		const back: boolean = Boolean(session?.current?.reversed) !== flipped;
+		const positionIndex: number = editing ? editIndex : session?.position ?? 0;
+		const roundLength: number = editing ? total : session?.roundLength ?? 0;
 		const position: string = spaced
-			? this.msg(str`Cards left: ${session?.roundLength ?? 0}`)
-			: this.msg(str`Card ${(session?.position ?? 0) + 1} of ${session?.roundLength ?? 0}`);
-		const stageLabel: string = finished ? this.msg("Results") : `${position}, ${back ? this.msg("Back") : this.msg("Front")}`;
+			? this.msg(str`Cards left: ${roundLength}`)
+			: this.msg(str`Card ${positionIndex + 1} of ${roundLength}`);
+		const stageLabel: string = finished ? this.msg("Results")
+			: total ? `${position}, ${back ? this.msg("Back") : this.msg("Front")}` : this.msg("Flashcard");
 		return html`<section class="deck" part="deck">
-			${this.prompt || this.hint ? html`<div class="header"><slot name="prompt"></slot><slot name="hint"></slot></div>` : nothing}
-			<div class="stage" part="stage" id="stage" tabindex="0" role="group" aria-roledescription=${this.msg("Flashcard")}
+			<div class="header" ?hidden=${!this.prompt && !this.legacyHint}>
+				<slot name="prompt" style=${editing ? `--ww-placeholder: "${this.msg("Title or instructions (optional)")}"` : nothing}></slot>
+				<slot name="hint"></slot>
+			</div>
+			<div class="stage" part="stage" id="stage" tabindex=${editing ? nothing : "0"} role="group" aria-roledescription=${this.msg("Flashcard")}
 				aria-label=${stageLabel} @click=${this.#stageClick} @keydown=${this.#stageKey}>
 				<slot name="cards"></slot>
 				${finished && session ? this.#renderSummary(session) : nothing}
 			</div>
-			${finished ? nothing : this.#renderControls(session!)}
-			${total ? this.#renderNavigation(session!, position) : nothing}
-			${this.#renderOptions()}
-			<div class="visually-hidden" role="status">${this.announcement}</div>
+			${editing || (!finished && total) ? this.#renderControls(flipped, editing, total > 0) : nothing}
+			${total ? this.#renderNavigation(position, editIndex, total, session) : nothing}
+			${editing ? this.#renderEditActions(editIndex, total) : this.#renderOptions()}
+			${editing ? html`<slot name="other"></slot>` : nothing}
+			<div class="visually-hidden" role="status">${editing ? stageLabel : this.announcement}</div>
 		</section>`;
 	}
 
-	#renderControls(session: StudySession<HTMLElement>): TemplateResult {
-		return html`<div class="controls" part="controls">
-			<button type="button" class="flip" aria-controls="stage" aria-pressed=${session.flipped ? "true" : "false"}
-				data-ww-shortcut="flip" @click=${() => this.flip()}>
-				${icon("flip")}${this.msg("Flip card")} <kbd aria-hidden="true">${this.msg("Space")}</kbd>
-			</button>
-			<div class="ratings" role="group" aria-labelledby="rate-label" ?hidden=${!session.flipped}>
+	#renderControls(flipped: boolean, editing: boolean, hasCard: boolean): TemplateResult {
+		return html`<div class=${editing ? "controls editing" : "controls"} part="controls" data-ww-capture-selection=${editing ? "false" : nothing}>
+			${hasCard ? html`<button type="button" class="flip" aria-controls="stage" aria-pressed=${flipped ? "true" : "false"}
+				data-ww-shortcut=${editing ? nothing : "flip"} @click=${this.#flipVisibleCard}>
+				${icon("flip")}${this.msg("Flip card")} ${editing ? nothing : html`<kbd aria-hidden="true">${this.msg("Space")}</kbd>`}
+			</button>` : nothing}
+			${editing ? html`<button type="button" class="add-card icon-button" aria-label=${this.msg("Add card")}
+				title=${this.msg("Add card")} @click=${() => this.addCard()}>${icon("add")}</button>`
+			: html`<div class="ratings" role="group" aria-labelledby="rate-label" ?hidden=${!flipped}>
 				<span class="rate-label" id="rate-label">${this.msg("How well did you know it?")}</span>
 				${RATINGS.map((rating, index) => html`<button type="button" class="rate ${rating}"
 					data-ww-shortcut=${`rate${rating[0].toUpperCase()}${rating.slice(1)}`} @click=${() => this.rate(rating)}>
 					${ratingLabel(this, rating)} <kbd aria-hidden="true">${index + 1}</kbd>
 				</button>`)}
-			</div>
+			</div>`}
 		</div>`;
 	}
 
-	#renderNavigation(session: StudySession<HTMLElement>, position: string): TemplateResult {
-		const total: number = session.items.length;
-		const last: Rating | undefined = session.ratingOf(session.current);
-		const spaced: boolean = session.options.spaced;
-		return html`<div class="navigation" part="navigation">
-			${spaced ? html`<span></span>` : html`<button type="button" class="icon-button" ?disabled=${!session.canGoBack}
-				aria-label=${this.msg("Previous card")} title=${this.msg("Previous card")} data-ww-shortcut="previous"
-				@click=${() => this.previous()}>${icon("previous")}</button>`}
+	#renderNavigation(position: string, editIndex: number, total: number, session?: StudySession<HTMLElement>): TemplateResult {
+		const last: Rating | undefined = session?.ratingOf(session.current);
+		const spaced: boolean = Boolean(session?.options.spaced);
+		const nextDisabled: boolean = session
+			? session.finished || (spaced && session.roundLength < 2)
+			: editIndex >= total - 1;
+		return html`<div class="navigation" part="navigation" data-ww-capture-selection=${session ? nothing : "false"}>
+			${spaced ? html`<span></span>` : html`<button type="button" class="icon-button" ?disabled=${session ? !session.canGoBack : editIndex <= 0}
+				aria-label=${this.msg("Previous card")} title=${this.msg("Previous card")} data-ww-shortcut=${session ? "previous" : nothing}
+				@click=${() => session ? this.previous() : this.#stepEditCard(-1)}>${icon("previous")}</button>`}
 			<div class="progress">
-				<span>${session.finished ? nothing : position}${last ? ` · ${this.msg(str`last rated ${ratingLabel(this, last)}`)}` : nothing}</span>
-				<progress max=${total} .value=${session.known} aria-label=${this.msg("Known cards")}></progress>
-				<span>${this.#resultText(session)}</span>
+				<span>${session?.finished ? nothing : position}${last ? ` · ${this.msg(str`last rated ${ratingLabel(this, last)}`)}` : nothing}</span>
+				${session ? html`<progress max=${total} .value=${session.known} aria-label=${this.msg("Known cards")}></progress>
+					<span>${this.#resultText(session)}</span>` : nothing}
 			</div>
-			<button type="button" class="icon-button" ?disabled=${session.finished || (spaced && session.roundLength < 2)}
+			<button type="button" class="icon-button" ?disabled=${nextDisabled}
 				aria-label=${spaced ? this.msg("Skip card") : this.msg("Next card")} title=${spaced ? this.msg("Skip card") : this.msg("Next card")}
-				data-ww-shortcut="next" @click=${() => this.next()}>${icon("next")}</button>
+				data-ww-shortcut=${session ? "next" : nothing} @click=${() => session ? this.next() : this.#stepEditCard(1)}>${icon("next")}</button>
+		</div>`;
+	}
+
+	#renderEditActions(index: number, total: number): TemplateResult {
+		return html`<div class="edit-actions edit-only" data-ww-capture-selection="false">
+			${this.prompt ? nothing : html`<button type="button" class="add-title quiet" @click=${this.#addPrompt}>${icon("add")}${this.msg("Add title")}</button>`}
+			${total ? html`<button type="button" class="icon-button quiet" ?disabled=${index <= 0}
+				aria-label=${this.msg("Move card up")} title=${this.msg("Move card up")}
+				@click=${() => this.#editCard && this.moveCard(this.#editCard, -1)}>${icon("up")}</button>
+			<button type="button" class="icon-button quiet" ?disabled=${index >= total - 1}
+				aria-label=${this.msg("Move card down")} title=${this.msg("Move card down")}
+				@click=${() => this.#editCard && this.moveCard(this.#editCard, 1)}>${icon("down")}</button>
+			<button type="button" class="icon-button quiet" ?disabled=${total < 2}
+				aria-label=${this.msg("Remove card")} title=${this.msg("Remove card")}
+				@click=${() => this.#editCard && this.removeCard(this.#editCard)}>${icon("remove")}</button>` : nothing}
 		</div>`;
 	}
 

@@ -1,5 +1,5 @@
 import { transaction } from "@webwriter/widget/transaction";
-import { css, html, type TemplateResult } from "lit";
+import { css, html, nothing, type TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { FlashcardsElement } from "../components/flashcards-element";
 import { icon, iconStyles } from "../components/icons";
@@ -14,9 +14,8 @@ declare global {
 let counter: number = 0;
 
 /**
- * A hint that learners open on request: one or more `<p>`. As a direct child of `<webwriter-flashcards>` (after the
- * title), it is a hint on the whole deck; as the last child of a `<webwriter-flashcard-front>` or
- * `<webwriter-flashcard-back>`, it is a hint on that side of one card. It opens with a button and is printed open.
+ * A hint is one or more `<p>` at the end of a `<webwriter-flashcard-front>` or `<webwriter-flashcard-back>`.
+ * It opens with a button and is printed open.
  *
  * @slot - One or more `<p>`.
  * @part toggle - The button that opens and closes the hint.
@@ -52,8 +51,10 @@ export class WebwriterFlashcardHint extends FlashcardsElement {
 			display: none;
 		}
 
-		.editing .content {
-			margin-block-start: 0;
+		.hint-actions {
+			display: flex;
+			align-items: center;
+			gap: 0.35em;
 		}
 
 		.title {
@@ -64,10 +65,6 @@ export class WebwriterFlashcardHint extends FlashcardsElement {
 			font-weight: 600;
 			-webkit-user-select: none;
 			user-select: none;
-		}
-
-		.title button {
-			margin-inline-start: auto;
 		}
 
 		slot {
@@ -113,29 +110,47 @@ export class WebwriterFlashcardHint extends FlashcardsElement {
 	#id: string = `hint-${++counter}`;
 
 	@state() private accessor open: boolean = false;
+	@state() private accessor editOpen: boolean = false;
+
+	private get cardFace(): HTMLElement | undefined {
+		const parent = this.parentElement;
+		return parent?.matches("webwriter-flashcard-front, webwriter-flashcard-back") ? parent : undefined;
+	}
+
+	connectedCallback(): void {
+		super.connectedCallback();
+		this.requestUpdate();
+	}
+
+	/** @internal Newly inserted hints open so the editor can place the caret in their text. */
+	openForEditing(): void {
+		this.editOpen = true;
+	}
+
+	#toggle = (): void => {
+		if (!this.cardFace) return;
+		if (this.editable) this.editOpen = !this.editOpen;
+		else this.open = !this.open;
+	};
 
 	#removeHint = (): void => {
-		const parent: HTMLElement | null = this.parentElement;
+		const parent: HTMLElement | undefined = this.cardFace;
 		if (this.editable && parent) transaction(parent, () => this.remove());
 	};
 
 	render(): TemplateResult {
-		if (this.editable) {
-			return html`<div class="editing">
-				<div class="content" part="content">
-					<div class="title edit-only" data-ww-capture-selection="false">${icon("hint")}${this.msg("Hint")}
-						<button type="button" class="icon-button quiet" aria-label=${this.msg("Remove hint")} title=${this.msg("Remove hint")}
-							@click=${this.#removeHint}>${icon("remove")}</button>
-					</div>
-					<slot style=${`--ww-placeholder: "${this.msg("Hint")}"`}></slot>
-				</div>
-			</div>`;
-		}
-		return html`<button type="button" class="toggle" part="toggle" aria-expanded=${this.open ? "true" : "false"} aria-controls=${this.#id}
-				@click=${() => (this.open = !this.open)}>${icon("hint")}${this.msg("Hint")}</button>
-			<div class="content" part="content" id=${this.#id} ?hidden=${!this.open}>
+		if (!this.cardFace) return html`<slot></slot>`;
+		const editing: boolean = this.editable;
+		const open: boolean = editing ? this.editOpen : this.open;
+		return html`<div class="hint-actions" data-ww-capture-selection=${editing ? "false" : nothing}>
+				<button type="button" class="toggle" part="toggle" aria-expanded=${open ? "true" : "false"} aria-controls=${this.#id}
+					@click=${this.#toggle}>${icon("hint")}${this.msg("Hint")}</button>
+				${editing && open ? html`<button type="button" class="icon-button quiet edit-only"
+					aria-label=${this.msg("Remove hint")} title=${this.msg("Remove hint")} @click=${this.#removeHint}>${icon("remove")}</button>` : nothing}
+			</div>
+			<div class="content" part="content" id=${this.#id} ?hidden=${!open}>
 				<div class="print-title title">${icon("hint")}${this.msg("Hint")}</div>
-				<slot></slot>
+				<slot style=${editing ? `--ww-placeholder: "${this.msg("Hint")}"` : nothing}></slot>
 			</div>`;
 	}
 }

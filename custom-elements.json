@@ -164,7 +164,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A hint that learners open on request: one or more `<p>`. As a direct child of `<webwriter-flashcards>` (after the\ntitle), it is a hint on the whole deck; as the last child of a `<webwriter-flashcard-front>` or\n`<webwriter-flashcard-back>`, it is a hint on that side of one card. It opens with a button and is printed open.",
+          "description": "A hint is one or more `<p>` at the end of a `<webwriter-flashcard-front>` or `<webwriter-flashcard-back>`.\nIt opens with a button and is printed open.",
           "name": "WebwriterFlashcardHint",
           "cssParts": [
             {
@@ -228,7 +228,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "One card of a `<webwriter-flashcards>` deck: a `<webwriter-flashcard-front>` and a `<webwriter-flashcard-back>`, in\nthis order. The deck shows one card at a time and turns it over; in edit mode, the card shows both sides next to\neach other with controls to move and remove it. Outside a deck, and on paper, it shows both sides.",
+          "description": "One card of a `<webwriter-flashcards>` deck: a `<webwriter-flashcard-front>` and a `<webwriter-flashcard-back>`, in\nthis order. The deck shows one side at a time for both study and editing. Outside a deck, and on paper,\nit shows both sides.",
           "name": "WebwriterFlashcard",
           "cssParts": [
             {
@@ -305,7 +305,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A deck of flashcards for self-study. Learners see one card at a time, flip it to see the other side, rate how well\nthey knew it (Again, Hard, Good, Easy) and see how many cards they know. They can study front to back, back to\nfront, from a random side or in both directions, and shuffle the deck. With `spaced-repetition`, cards come back\nwithin the session until they are known. The learner's progress stays in memory: the authored HTML is the only\nthing that is saved.\n\nChildren, in this order: an optional `<p>` as title or instructions, an optional `<webwriter-flashcard-hint>`, then\none or more `<webwriter-flashcard>`. No `slot` attributes are needed.\n\nKeys: Space (or Enter on the card) flips the card, the arrow keys move to the previous and next card, 1 to 4 rate it.",
+          "description": "A deck of flashcards for self-study. Learners see one card at a time, flip it to see the other side, rate how well\nthey knew it (Again, Hard, Good, Easy) and see how many cards they know. They can study front to back, back to\nfront, from a random side or in both directions, and shuffle the deck. With `spaced-repetition`, cards come back\nwithin the session until they are known. The learner's progress stays in memory: the authored HTML is the only\nthing that is saved.\n\nChildren, in this order: an optional `<p>` as title or instructions, then one or more `<webwriter-flashcard>`.\nA deck-level hint from an older deck is displayed as ordinary text. No `slot` attributes are needed.\n\nKeys: Space (or Enter on the card) flips the card, the arrow keys move to the previous and next card, 1 to 4 rate it.",
           "name": "WebwriterFlashcards",
           "cssProperties": [
             {
@@ -357,7 +357,7 @@
               "name": "prompt"
             },
             {
-              "description": "The first direct `<webwriter-flashcard-hint>` child.",
+              "description": "Legacy deck-level hint content, displayed as ordinary text.",
               "name": "hint"
             },
             {

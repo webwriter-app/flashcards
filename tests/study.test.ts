@@ -191,16 +191,14 @@ describe("studying a deck", function () {
 		await click(element, ".options button");
 		await click(element, ".flip");
 		await press(element, "3");
-		element.querySelector("webwriter-flashcard-hint").shadowRoot.querySelector("button").click();
 		await settle(element);
 		assert.equal(element.outerHTML, before);
 	});
 
-	it("opens a hint on request", async function () {
-		const element: Any = await deck(deckMarkup(2, "", `<p>Title</p><webwriter-flashcard-hint><p>Deck hint</p></webwriter-flashcard-hint>`));
+	it("opens a card hint on request", async function () {
+		const element: Any = await deck(deckMarkup(2).replace("<p>Q1</p>",
+			"<p>Q1</p><webwriter-flashcard-hint><p>Card hint</p></webwriter-flashcard-hint>"));
 		const hint: Any = element.querySelector("webwriter-flashcard-hint");
-		assert.strictEqual(shadow<HTMLSlotElement>(element, `slot[name="prompt"]`)!.assignedElements()[0], element.querySelector("p"));
-		assert.strictEqual(shadow<HTMLSlotElement>(element, `slot[name="hint"]`)!.assignedElements()[0], hint);
 		const toggle: HTMLButtonElement = shadow(hint, ".toggle")!;
 		const content: HTMLElement = shadow(hint, ".content")!;
 		assert.equal(toggle.getAttribute("aria-expanded"), "false");
@@ -210,6 +208,14 @@ describe("studying a deck", function () {
 		await settle(element);
 		assert.equal(toggle.getAttribute("aria-expanded"), "true");
 		assert.isFalse(content.hidden);
+	});
+
+	it("shows a legacy deck hint as ordinary text", async function () {
+		const element: Any = await deck(deckMarkup(2, "", "<p>Title</p><webwriter-flashcard-hint><p>Legacy text</p></webwriter-flashcard-hint>"));
+		const hint: Any = element.querySelector("webwriter-flashcard-hint");
+		assert.strictEqual(shadow<HTMLSlotElement>(element, `slot[name="hint"]`)!.assignedElements()[0], hint);
+		assert.isNull(shadow(hint, "button"));
+		assert.isAbove(hint.querySelector("p").getBoundingClientRect().height, 0);
 	});
 
 	it("follows cards that are added or removed while learners study", async function () {
