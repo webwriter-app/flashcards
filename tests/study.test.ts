@@ -3,7 +3,7 @@ import "../src/widgets/webwriter-flashcard";
 import "../src/widgets/webwriter-flashcard-front";
 import "../src/widgets/webwriter-flashcard-back";
 import "../src/widgets/webwriter-flashcard-hint";
-import { assert, deckMarkup, key, mount, settle, setup, shadow, shadowAll, unmount, until, visible, type Any } from "./helpers";
+import { assert, deckMarkup, key, mount, settle, setup, shadow, shadowAll, unmount, until, visible, withPrintStyles, type Any } from "./helpers";
 
 setup();
 
@@ -107,10 +107,11 @@ describe("studying a deck", function () {
 
 	it("publishes score and complete like the tasks package", async function () {
 		const element: Any = await deck(deckMarkup(4));
-		const declared: Any = (element.constructor as Any).signals;
+		const declared = element.signals;
 		assert.equal(declared.score.shape, "number");
 		assert.equal(declared.complete.shape, "boolean");
-		const { score, complete } = element.signals;
+		const score = element.signals.score.signal;
+		const complete = element.signals.complete.signal;
 		assert.isFunction(score.get);
 		assert.notProperty(score, "set", "published signals are read-only");
 		assert.strictEqual(score.get(), 0);
@@ -125,12 +126,12 @@ describe("studying a deck", function () {
 		await click(element, ".summary .primary");
 		assert.equal(visible(element).card, "c3", "the review round starts with the first open card");
 		assert.strictEqual(complete.get(), true, "a review keeps the ratings");
-		await click(element, ".options button:last-child");
+		await click(element, ".restart");
 		assert.strictEqual(score.get(), 0, "start over forgets the ratings");
 		assert.strictEqual(complete.get(), false);
 	});
 
-	it("studies both directions and lets learners choose the direction", async function () {
+	it("studies both directions as authored without a direction picker", async function () {
 		const element: Any = await deck(deckMarkup(2, `direction="both"`));
 		assert.equal(shadow(element, ".stage")!.getAttribute("aria-label"), "Card 1 of 4, Front");
 		const seen: string[] = [];
@@ -141,14 +142,34 @@ describe("studying a deck", function () {
 			await press(element, "4");
 		}
 		assert.deepEqual(seen, ["c1:front", "c2:front", "c1:back", "c2:back"]);
-		assert.strictEqual(element.signals.complete.get(), true);
-		const select: HTMLSelectElement = shadow(element, ".options select")!;
-		select.value = "back-to-front";
-		select.dispatchEvent(new Event("change"));
-		await settle(element);
-		assert.deepEqual(visible(element), { card: "c1", side: "back" });
-		assert.strictEqual(element.signals.complete.get(), false);
-		assert.equal(element.getAttribute("direction"), "both", "the learner's choice is not saved");
+		assert.strictEqual(element.signals.complete.signal.get(), true);
+		assert.isNull(shadow(element, "select"));
+		await click(element, ".restart");
+		assert.deepEqual(visible(element), { card: "c1", side: "front" });
+		assert.strictEqual(element.signals.complete.signal.get(), false);
+		assert.equal(element.getAttribute("direction"), "both");
+	});
+
+	it("aligns Shuffle and Start over with Flip card in a narrow deck", async function () {
+		const element: Any = await deck(deckMarkup(3), { lang: "de" });
+		const row = shadow(element, ".control-row")!;
+		const shuffle = shadow(element, ".shuffle")!;
+		const flip = shadow(element, ".flip")!;
+		const restart = shadow(element, ".restart")!;
+		const midY = (box: DOMRect) => box.top + box.height / 2;
+		for (const width of [640, 300, 240]) {
+			element.parentElement.style.inlineSize = `${width}px`;
+			const [left, middle, right] = [shuffle, flip, restart].map(button => button.getBoundingClientRect());
+			assert.closeTo(left.left, row.getBoundingClientRect().left, 1);
+			assert.closeTo(right.right, row.getBoundingClientRect().right, 1);
+			assert.closeTo(midY(left), midY(middle), 1);
+			assert.closeTo(midY(right), midY(middle), 1);
+			assert.isAtMost(left.right, middle.left);
+			assert.isAtMost(middle.right, right.left);
+		}
+		await click(element, ".shuffle");
+		assert.equal(shuffle.getAttribute("aria-pressed"), "true");
+		assert.isFalse(element.hasAttribute("shuffle"));
 	});
 
 	it("brings cards back with spaced repetition until they are known", async function () {
@@ -164,11 +185,11 @@ describe("studying a deck", function () {
 		await press(element, " ");
 		await press(element, "3");
 		assert.equal(visible(element).card, "c1");
-		assert.strictEqual(element.signals.complete.get(), false);
+		assert.strictEqual(element.signals.complete.signal.get(), false);
 		await press(element, " ");
 		await press(element, "3");
-		assert.strictEqual(element.signals.complete.get(), true);
-		assert.strictEqual(element.signals.score.get(), 1);
+		assert.strictEqual(element.signals.complete.signal.get(), true);
+		assert.strictEqual(element.signals.score.signal.get(), 1);
 		assert.include(shadow(element, ".summary")!.textContent!, "Deck complete");
 	});
 
@@ -188,28 +209,50 @@ describe("studying a deck", function () {
 		const before: string = element.outerHTML;
 		await press(element, " ");
 		await press(element, "2");
-		await click(element, ".options button");
+		await click(element, ".shuffle");
 		await click(element, ".flip");
 		await press(element, "3");
-		element.querySelector("webwriter-flashcard-hint").shadowRoot.querySelector("button").click();
 		await settle(element);
 		assert.equal(element.outerHTML, before);
 	});
 
-	it("opens a hint on request", async function () {
-		const element: Any = await deck(deckMarkup(2, "", `<p>Title</p><webwriter-flashcard-hint><p>Deck hint</p></webwriter-flashcard-hint>`));
+	it("opens a card hint as a popover and closes it when the face changes", async function () {
+		const element: Any = await deck(deckMarkup(2).replace("<p>Q1</p>",
+			"<p>Q1</p><webwriter-flashcard-hint><p>Card hint</p></webwriter-flashcard-hint>"));
 		const hint: Any = element.querySelector("webwriter-flashcard-hint");
-		assert.strictEqual(shadow<HTMLSlotElement>(element, `slot[name="prompt"]`)!.assignedElements()[0], element.querySelector("p"));
-		assert.strictEqual(shadow<HTMLSlotElement>(element, `slot[name="hint"]`)!.assignedElements()[0], hint);
 		const toggle: HTMLButtonElement = shadow(hint, ".toggle")!;
 		const content: HTMLElement = shadow(hint, ".content")!;
 		assert.equal(toggle.getAttribute("aria-expanded"), "false");
-		assert.isTrue(content.hidden);
+		assert.isFalse(content.matches(":popover-open"));
 		assert.equal(toggle.getAttribute("aria-controls"), content.id);
 		toggle.click();
 		await settle(element);
 		assert.equal(toggle.getAttribute("aria-expanded"), "true");
-		assert.isFalse(content.hidden);
+		assert.isTrue(content.matches(":popover-open"));
+		hint.querySelector("p").click();
+		await settle(element);
+		assert.equal(visible(element).side, "front", "clicking the hint does not flip the card");
+		hint.ownerDocument.defaultView.dispatchEvent(new Event("beforeprint"));
+		assert.isFalse(content.matches(":popover-open"));
+		withPrintStyles(hint, () => {
+			assert.equal(getComputedStyle(content).display, "block");
+			assert.equal(getComputedStyle(content).position, "static");
+		});
+		hint.ownerDocument.defaultView.dispatchEvent(new Event("afterprint"));
+		toggle.click();
+		await settle(element);
+		assert.isTrue(content.matches(":popover-open"));
+		await click(element, ".flip");
+		assert.isFalse(content.matches(":popover-open"));
+		assert.equal(toggle.getAttribute("aria-expanded"), "false");
+	});
+
+	it("shows a legacy deck hint as ordinary text", async function () {
+		const element: Any = await deck(deckMarkup(2, "", "<p>Title</p><webwriter-flashcard-hint><p>Legacy text</p></webwriter-flashcard-hint>"));
+		const hint: Any = element.querySelector("webwriter-flashcard-hint");
+		assert.strictEqual(shadow<HTMLSlotElement>(element, `slot[name="hint"]`)!.assignedElements()[0], hint);
+		assert.isNull(shadow(hint, "button"));
+		assert.isAbove(hint.querySelector("p").getBoundingClientRect().height, 0);
 	});
 
 	it("follows cards that are added or removed while learners study", async function () {
@@ -217,7 +260,7 @@ describe("studying a deck", function () {
 		await press(element, " ");
 		await press(element, "4");
 		element.cards[0].remove();
-		await until(() => element.signals.score.get() === 0, "the score follows the removed card");
+		await until(() => element.signals.score.signal.get() === 0, "the score follows the removed card");
 		const card: HTMLElement = element.cards[0].cloneNode(true);
 		card.id = "c9";
 		element.append(card);
@@ -247,15 +290,13 @@ describe("studying a deck", function () {
 
 	it("shows every card with both sides on paper", async function () {
 		const element: Any = await deck(deckMarkup(3));
-		for (const widget of [element, ...element.querySelectorAll("*")]) if (widget.localName.startsWith("webwriter-")) widget.classList.add("ww-beforeprint");
-		await settle(element);
-		for (const card of element.cards) {
-			assert.notEqual(getComputedStyle(shadow(card, ".card")!).display, "none", card.id);
-			assert.equal(getComputedStyle(shadow(card, ".side.back")!).visibility, "visible", card.id);
-		}
-		assert.equal(getComputedStyle(shadow(element, ".controls")!).display, "none");
-		for (const widget of [element, ...element.querySelectorAll("*")]) widget.classList.remove("ww-beforeprint");
-		for (const widget of [element, ...element.querySelectorAll("*")]) if (widget.getAttribute("class") === "") widget.removeAttribute("class");
+		withPrintStyles(element, () => {
+			for (const card of element.cards) {
+				assert.notEqual(getComputedStyle(shadow(card, ".card")!).display, "none", card.id);
+				assert.equal(getComputedStyle(shadow(card, ".side.back")!).visibility, "visible", card.id);
+			}
+			assert.equal(getComputedStyle(shadow(element, ".controls")!).display, "none");
+		});
 	});
 });
 

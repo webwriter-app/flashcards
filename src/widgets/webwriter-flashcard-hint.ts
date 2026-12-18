@@ -1,5 +1,5 @@
 import { transaction } from "@webwriter/widget/transaction";
-import { css, html, type TemplateResult } from "lit";
+import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { FlashcardsElement } from "../components/flashcards-element";
 import { icon, iconStyles } from "../components/icons";
@@ -12,11 +12,11 @@ declare global {
 }
 
 let counter: number = 0;
+const supportsPopover: boolean = "popover" in HTMLElement.prototype;
 
 /**
- * A hint that learners open on request: one or more `<p>`. As a direct child of `<webwriter-flashcards>` (after the
- * title), it is a hint on the whole deck; as the last child of a `<webwriter-flashcard-front>` or
- * `<webwriter-flashcard-back>`, it is a hint on that side of one card. It opens with a button and is printed open.
+ * A hint is one or more `<p>` at the end of a `<webwriter-flashcard-front>` or `<webwriter-flashcard-back>`.
+ * The Hint button opens a speech-bubble popover. The text is printed inline.
  *
  * @slot - One or more `<p>`.
  * @part toggle - The button that opens and closes the hint.
@@ -30,44 +30,84 @@ export class WebwriterFlashcardHint extends FlashcardsElement {
 			font-size: 0.95em;
 		}
 
-		.toggle {
-			min-block-size: 2rem;
-			padding: 0.15em 0.6em;
-			border-style: dashed;
+		.toggle[aria-expanded="true"] {
+			border-color: currentColor;
 		}
 
-		.toggle[aria-expanded="true"] {
-			border-style: solid;
+		.hint-actions {
+			position: var(--flashcard-label-position, static);
+			inset-block-start: 0.3rem;
+			inset-inline-end: 0.65rem;
 		}
 
 		.content {
-			margin-block-start: 0.4rem;
-			padding: 0.4rem 0.75rem;
-			border-inline-start: 3px solid var(--ww-theme-accent-5, #c08a00);
-			background: color-mix(in srgb, var(--ww-theme-accent-5, #ffc000) 10%, transparent);
-			border-radius: 0 0.4rem 0.4rem 0;
+			color: inherit;
+			inline-size: max-content;
+			max-inline-size: min(22rem, calc(100dvi - 1rem));
+			padding: 0;
+			border: 0;
+			background: transparent;
+			overflow: visible;
 		}
 
-		.content[hidden] {
-			display: none;
+		.bubble {
+			--hint-surface: color-mix(in srgb, var(--ww-theme-accent-5, #ffc000) 10%, var(--ww-surface, Canvas));
+			--hint-border: var(--ww-border-color, color-mix(in srgb, currentColor 35%, transparent));
+			position: relative;
+			background: var(--hint-surface);
+			border: 1px solid var(--hint-border);
+			border-radius: 0.75rem;
+			box-shadow: 0 0.3rem 1rem color-mix(in srgb, currentColor 16%, transparent);
 		}
 
-		.editing .content {
-			margin-block-start: 0;
+		.hint-body {
+			max-block-size: min(44dvb, 18rem);
+			padding: 0.6rem 0.8rem;
+			overflow: auto;
+			overflow-wrap: anywhere;
 		}
 
-		.title {
-			display: flex;
-			align-items: center;
-			gap: 0.35em;
-			font-size: 0.8em;
-			font-weight: 600;
-			-webkit-user-select: none;
-			user-select: none;
+		@supports (position-area: block-end) {
+			.content[popover] {
+				inset: auto;
+				margin: 0.55rem 0;
+				position-area: block-end span-inline-start;
+				position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+				position-visibility: anchors-visible;
+			}
 		}
 
-		.title button {
-			margin-inline-start: auto;
+		@supports (container-type: anchored) {
+			.content[popover] { container-type: anchored; }
+
+			.bubble::before {
+				content: "";
+				position: absolute;
+				inset-block-start: -0.36rem;
+				inset-inline-end: 0.8rem;
+				inline-size: 0.6rem;
+				block-size: 0.6rem;
+				transform: rotate(45deg);
+				background: var(--hint-surface);
+				border-top: 1px solid var(--hint-border);
+				border-left: 1px solid var(--hint-border);
+				pointer-events: none;
+			}
+
+			@container anchored(fallback: flip-block) or anchored(fallback: flip-block flip-inline) {
+				.bubble::before {
+					inset-block-start: auto;
+					inset-block-end: -0.36rem;
+					transform: rotate(225deg);
+				}
+			}
+
+			@container anchored(fallback: flip-inline) or anchored(fallback: flip-block flip-inline) {
+				.bubble::before {
+					inset-inline-start: 0.8rem;
+					inset-inline-end: auto;
+				}
+			}
 		}
 
 		slot {
@@ -87,55 +127,111 @@ export class WebwriterFlashcardHint extends FlashcardsElement {
 
 		.print-title {
 			display: none;
+			font-weight: 600;
 		}
 
 		@media print {
-			.content[hidden] {
+			.hint-actions { display: none; }
+			.content {
 				display: block;
+				position: static;
+				inline-size: auto;
+				max-inline-size: none;
+				margin: 0.4rem 0 0;
 			}
-
-			.print-title {
-				display: block;
+			.bubble { box-shadow: none; }
+			.bubble::before { display: none; }
+			.hint-body {
+				max-block-size: none;
+				overflow: visible;
 			}
-		}
-
-		:host(.ww-beforeprint) {
-			.content[hidden] {
-				display: block;
-			}
-
-			.print-title {
-				display: block;
-			}
+			.print-title { display: block; }
 		}
 	`];
 
 	#id: string = `hint-${++counter}`;
 
 	@state() private accessor open: boolean = false;
+	#editing = false;
+	#printEvents: AbortController | undefined;
+
+	private get cardFace(): HTMLElement | undefined {
+		const parent = this.parentElement;
+		return parent?.matches("webwriter-flashcard-front, webwriter-flashcard-back") ? parent : undefined;
+	}
+
+	connectedCallback(): void {
+		super.connectedCallback();
+		const win = this.ownerDocument.defaultView;
+		if (win) {
+			this.#printEvents = new AbortController();
+			const { signal } = this.#printEvents;
+			const media = win.matchMedia("print");
+			const closeForPrint = () => { if (media.matches) this.close(); };
+			win.addEventListener("beforeprint", this.close, { signal });
+			media.addEventListener("change", closeForPrint, { signal });
+			closeForPrint();
+		}
+		this.requestUpdate();
+	}
+
+	disconnectedCallback(): void {
+		super.disconnectedCallback();
+		this.#printEvents?.abort();
+		this.#printEvents = undefined;
+		this.open = false;
+	}
+
+	protected willUpdate(changed: PropertyValues): void {
+		super.willUpdate(changed);
+		if (this.#editing !== this.editable) this.close();
+		this.#editing = this.editable;
+	}
+
+	/** @internal Newly inserted hints open so the editor can place the caret in their text. */
+	openForEditing(): void {
+		void this.updateComplete.then(() => {
+			if (this.isConnected && this.editable) this.renderRoot.querySelector<HTMLButtonElement>(".toggle")?.click();
+		});
+	}
+
+	/** @internal A hint closes when its card face goes out of view. */
+	close = (): void => {
+		if (!this.open) return;
+		if (supportsPopover) {
+			const panel = this.renderRoot?.querySelector<HTMLElement>(".content:popover-open");
+			panel?.hidePopover();
+		}
+		this.open = false;
+	};
+
+	#toggleFallback = (): void => { this.open = !this.open; };
+
+	#syncOpen = (event: ToggleEvent): void => { this.open = event.newState === "open"; };
 
 	#removeHint = (): void => {
-		const parent: HTMLElement | null = this.parentElement;
+		const parent: HTMLElement | undefined = this.cardFace;
 		if (this.editable && parent) transaction(parent, () => this.remove());
 	};
 
 	render(): TemplateResult {
-		if (this.editable) {
-			return html`<div class="editing">
-				<div class="content" part="content">
-					<div class="title edit-only" data-ww-capture-selection="false">${icon("hint")}${this.msg("Hint")}
-						<button type="button" class="icon-button quiet" aria-label=${this.msg("Remove hint")} title=${this.msg("Remove hint")}
-							@click=${this.#removeHint}>${icon("remove")}</button>
+		if (!this.cardFace) return html`<slot></slot>`;
+		const editing: boolean = this.editable;
+		return html`<div class="hint-actions" data-ww-capture-selection=${editing ? "false" : nothing}>
+				<button type="button" class="toggle icon-button quiet" part="toggle" aria-label=${this.msg("Hint")} title=${this.msg("Hint")}
+					aria-expanded=${this.open ? "true" : "false"} aria-controls=${this.#id} popovertarget=${supportsPopover ? this.#id : nothing}
+					@click=${supportsPopover ? nothing : this.#toggleFallback}>${icon("hint")}</button>
+			</div>
+			<div class="content" part="content" id=${this.#id} popover=${supportsPopover ? "auto" : nothing}
+				?hidden=${!supportsPopover && !this.open} @beforetoggle=${this.#syncOpen}>
+				<div class="bubble">
+					<div class="hint-body">
+						<span class="print-title">${this.msg("Hint")}</span>
+						<slot style=${editing ? `--ww-placeholder: var(--flashcards-placeholder-override, "${this.msg("Hint")}")` : nothing}></slot>
+						${editing ? html`<button type="button" class="icon-button quiet edit-only" data-ww-capture-selection="false"
+							aria-label=${this.msg("Remove hint")} title=${this.msg("Remove hint")} @click=${this.#removeHint}>${icon("remove")}</button>` : nothing}
 					</div>
-					<slot style=${`--ww-placeholder: "${this.msg("Hint")}"`}></slot>
 				</div>
-			</div>`;
-		}
-		return html`<button type="button" class="toggle" part="toggle" aria-expanded=${this.open ? "true" : "false"} aria-controls=${this.#id}
-				@click=${() => (this.open = !this.open)}>${icon("hint")}${this.msg("Hint")}</button>
-			<div class="content" part="content" id=${this.#id} ?hidden=${!this.open}>
-				<div class="print-title title">${icon("hint")}${this.msg("Hint")}</div>
-				<slot></slot>
 			</div>`;
 	}
 }

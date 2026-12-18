@@ -79,3 +79,22 @@ export function visible(deck: Any): { card: string | undefined; side: "front" | 
 	const front: HTMLElement = shadow(card, ".side.front")!;
 	return { card: card.id, side: front.inert ? "back" : "front" };
 }
+
+// Mocha runs on screen. Enable the actual print rules just for the synchronous style checks.
+export function withPrintStyles(host: Element, check: () => void): void {
+	const rules = new Set<CSSMediaRule>();
+	for (const widget of [host, ...host.querySelectorAll("*")]) {
+		for (const sheet of widget.shadowRoot?.adoptedStyleSheets ?? []) {
+			for (const rule of sheet.cssRules) {
+				if (rule instanceof CSSMediaRule && rule.conditionText === "print") rules.add(rule);
+			}
+		}
+	}
+	if (!rules.size) throw new Error("Missing native print styles");
+	try {
+		for (const rule of rules) rule.media.appendMedium("screen");
+		check();
+	} finally {
+		for (const rule of rules) rule.media.deleteMedium("screen");
+	}
+}

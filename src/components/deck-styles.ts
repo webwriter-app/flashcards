@@ -10,12 +10,27 @@ export const deckStyles: CSSResult = css`
 		color: var(--ww-text-color, inherit);
 		font-family: var(--ww-font-family, inherit);
 
-		--flashcards-muted: color-mix(in srgb, currentColor 72%, transparent);
+		--flashcards-edit-control-visibility: hidden;
+		--flashcards-placeholder-override: "";
+		--flashcards-muted: color-mix(in srgb, currentColor 90%, transparent);
 		--flashcards-border: var(--ww-border-color, color-mix(in srgb, currentColor 30%, transparent));
 		--flashcards-again: var(--ww-danger, #b3261e);
 		--flashcards-hard: var(--ww-warning, #8a5a00);
 		--flashcards-good: var(--ww-success, #1b7a3d);
 		--flashcards-easy: var(--ww-focus-color, #0b5cad);
+	}
+
+	/* Reset the overrides so controls inherit their containing face's visibility. */
+	:host(:is(:focus-within, :state(ww-element-selected), :state(ww-element-capture-selected), :state(flashcards-selection-within))) {
+		--flashcards-edit-control-visibility: initial;
+		--flashcards-placeholder-override: initial;
+	}
+
+	@media (any-hover: hover) {
+		:host(:hover) {
+			--flashcards-edit-control-visibility: initial;
+			--flashcards-placeholder-override: initial;
+		}
 	}
 
 	.deck {
@@ -45,25 +60,13 @@ export const deckStyles: CSSResult = css`
 		gap: 0.35rem;
 	}
 
-	.header:empty {
+	.header[hidden] {
 		display: none;
 	}
 
 	slot[name="prompt"]::slotted(p) {
 		margin: 0;
 		font-weight: 600;
-	}
-
-	.edit-actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
-	}
-
-	.helper {
-		margin: 0;
-		font-size: 0.875em;
-		color: var(--flashcards-muted);
 	}
 
 	.stage {
@@ -126,13 +129,57 @@ export const deckStyles: CSSResult = css`
 		gap: 0.5rem;
 	}
 
+	.control-row {
+		display: grid;
+		grid-template-columns: minmax(44px, 1fr) minmax(0, max-content) minmax(44px, 1fr);
+		align-items: center;
+		gap: 0.5rem;
+		inline-size: 100%;
+	}
+
+	.control-row > button:not(.icon-button) {
+		min-inline-size: 0;
+		max-inline-size: 100%;
+		text-align: center;
+	}
+
+	.control-row .flip {
+		grid-column: 2;
+	}
+
+	.shuffle {
+		grid-column: 1;
+		justify-self: start;
+	}
+
+	:is(.add-card, .restart) {
+		grid-column: 3;
+		justify-self: end;
+	}
+
+	:is(.shuffle, .restart) {
+		font-size: 0.875em;
+	}
+
+	.shuffle[aria-pressed="true"] {
+		border-color: currentColor;
+		background: color-mix(in srgb, currentColor 10%, var(--ww-surface, Canvas));
+	}
+
 	.flip,
 	.primary {
 		min-block-size: 2.75rem;
 		padding-inline: 1.1em;
 		border-width: 2px;
-		border-color: var(--ww-theme-accent-2, #4a86c5);
 		font-weight: 600;
+	}
+
+	.flip {
+		border-color: color-mix(in srgb, currentColor 75%, var(--ww-surface, Canvas));
+	}
+
+	.primary {
+		border-color: var(--ww-theme-accent-2, #4a86c5);
 	}
 
 	.ratings {
@@ -177,7 +224,7 @@ export const deckStyles: CSSResult = css`
 		padding: 0 0.35em;
 		border: 1px solid currentColor;
 		border-radius: 0.25em;
-		opacity: 0.7;
+		color: var(--flashcards-muted);
 	}
 
 	.navigation {
@@ -202,36 +249,12 @@ export const deckStyles: CSSResult = css`
 		accent-color: var(--flashcards-good);
 	}
 
-	.options {
+	.edit-actions {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		justify-content: center;
-		gap: 0.5rem 0.75rem;
-		padding-block-start: 0.6rem;
-		border-block-start: 1px dashed var(--flashcards-border);
+		justify-content: flex-end;
+		gap: 0.25rem;
 		font-size: 0.875em;
-
-		label {
-			display: inline-flex;
-			align-items: center;
-			gap: 0.4em;
-		}
-	}
-
-	.options button[aria-pressed="true"] {
-		border-color: currentColor;
-		background: color-mix(in srgb, currentColor 10%, var(--ww-surface, Canvas));
-	}
-
-	.card-list {
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-	}
-
-	.add-card {
-		align-self: flex-start;
 	}
 
 	@container (max-width: 30rem) {
@@ -246,6 +269,28 @@ export const deckStyles: CSSResult = css`
 
 		.navigation {
 			gap: 0.4rem;
+		}
+
+		.control-row > button {
+			padding-inline: 0.45em;
+		}
+
+		.control-row :is(.shuffle > .icon, .restart > .icon, .flip kbd) {
+			display: none;
+		}
+	}
+
+	@container (max-width: 16rem) {
+		.control-row :is(.shuffle, .restart) {
+			inline-size: 44px;
+		}
+
+		.control-row :is(.shuffle, .restart) > span:not(.icon) {
+			display: none;
+		}
+
+		.control-row :is(.shuffle, .restart) > .icon {
+			display: inline-block;
 		}
 	}
 
@@ -263,27 +308,6 @@ export const deckStyles: CSSResult = css`
 
 		.controls,
 		.navigation,
-		.options,
-		.summary {
-			display: none;
-		}
-	}
-
-	:host(.ww-beforeprint) {
-		.deck {
-			border: 0;
-			padding: 0;
-		}
-
-		.stage {
-			display: flex;
-			flex-direction: column;
-			gap: 0.5rem;
-		}
-
-		.controls,
-		.navigation,
-		.options,
 		.summary {
 			display: none;
 		}

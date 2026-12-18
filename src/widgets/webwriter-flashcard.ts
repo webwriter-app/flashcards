@@ -1,10 +1,8 @@
-import { str } from "@lit/localize";
 import { LitElementWw } from "@webwriter/lit";
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { customElement } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
 import { FlashcardsElement } from "../components/flashcards-element";
-import { icon, iconStyles } from "../components/icons";
 import { controlStyles } from "../components/styles";
 import type { CardView, WebwriterFlashcards } from "./webwriter-flashcards";
 
@@ -19,8 +17,8 @@ const BACK: string = "webwriter-flashcard-back";
 
 /**
  * One card of a `<webwriter-flashcards>` deck: a `<webwriter-flashcard-front>` and a `<webwriter-flashcard-back>`, in
- * this order. The deck shows one card at a time and turns it over; in edit mode, the card shows both sides next to
- * each other with controls to move and remove it. Outside a deck, and on paper, it shows both sides.
+ * this order. The deck shows one side at a time for both study and editing. Outside a deck, and on paper,
+ * it shows both sides.
  *
  * @slot front - The `<webwriter-flashcard-front>` child.
  * @slot back - The `<webwriter-flashcard-back>` child.
@@ -31,7 +29,7 @@ const BACK: string = "webwriter-flashcard-back";
 export class WebwriterFlashcard extends FlashcardsElement {
 	static shadowRootOptions: ShadowRootInit = { ...LitElementWw.shadowRootOptions, slotAssignment: "manual" };
 
-	static styles = [controlStyles, iconStyles, css`
+	static styles = [controlStyles, css`
 		:host {
 			display: block;
 			box-sizing: border-box;
@@ -69,7 +67,12 @@ export class WebwriterFlashcard extends FlashcardsElement {
 			display: block;
 		}
 
-		/* Study: both sides lie on top of each other, and the card turns around its vertical axis. */
+		/* The card owns its frame. Faces opt their authored content and controls back into hit testing. */
+		.editing .side ::slotted(*) {
+			pointer-events: none;
+		}
+
+		/* In a deck, both sides lie on top of each other and the card turns around its vertical axis. */
 		.study:not(.inactive) {
 			pointer-events: auto;
 			perspective: 1600px;
@@ -115,32 +118,15 @@ export class WebwriterFlashcard extends FlashcardsElement {
 			transform: rotateY(180deg);
 		}
 
-		/* Edit mode and the plain view: the sides next to each other, or one above the other where it is narrow. */
-		.editing .sides,
+		/* Outside a deck, both sides are visible. */
 		.plain .sides {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 
 		@container (max-width: 32rem) {
-			.editing .sides,
 			.plain .sides {
 				grid-template-columns: minmax(0, 1fr);
 			}
-		}
-
-		.toolbar {
-			display: flex;
-			align-items: center;
-			gap: 0.25rem;
-			font-size: 0.875em;
-			-webkit-user-select: none;
-			user-select: none;
-		}
-
-		.number {
-			flex: 1;
-			font-weight: 600;
-			color: color-mix(in srgb, currentColor 72%, transparent);
 		}
 
 		@media (prefers-reduced-motion: reduce) {
@@ -154,35 +140,6 @@ export class WebwriterFlashcard extends FlashcardsElement {
 			:host {
 				break-inside: avoid;
 			}
-
-			.card.inactive {
-				display: flex;
-			}
-
-			.study .sides {
-				grid-template-columns: repeat(2, minmax(0, 1fr));
-				gap: 0.5rem;
-				transform: none !important;
-				transition: none !important;
-			}
-
-			.study .side {
-				grid-area: auto;
-				justify-content: flex-start;
-				min-block-size: 0;
-				padding: 0.5rem 0.75rem;
-				box-shadow: none;
-				transform: none !important;
-				visibility: visible !important;
-				transition: none !important;
-				--flashcard-font-size: 1em;
-				--flashcard-text-align: start;
-				--flashcard-label-position: static;
-			}
-		}
-
-		:host(.ww-beforeprint) {
-			break-inside: avoid;
 
 			.card.inactive {
 				display: flex;
@@ -248,39 +205,17 @@ export class WebwriterFlashcard extends FlashcardsElement {
 
 	render(): TemplateResult {
 		const view: CardView | undefined = this.view;
-		if (view?.mode === "study") {
-			const frontShown: boolean = view.reversed === view.flipped;
-			return html`<div class=${classMap({ card: true, study: true, inactive: !view.active, flipped: view.flipped, reversed: view.reversed })} part="card">
-				<div class="sides">
-					<div class="side front" part="side front" ?inert=${!view.active || !frontShown}><slot name="front"></slot></div>
-					<div class="side back" part="side back" ?inert=${!view.active || frontShown}><slot name="back"></slot></div>
-				</div>
-			</div>`;
-		}
-		const editing: boolean = view?.mode === "edit" && this.editable;
-		return html`<div class=${classMap({ card: true, editing, plain: !editing })} part="card">
-			${editing ? this.#toolbar(view as Extract<CardView, { mode: "edit" }>) : nothing}
+		const frontShown: boolean = view?.reversed === view?.flipped;
+		// Keep the card padding outside the slot wrappers so WebWriter treats it as a shadow surface.
+		return html`<div class=${classMap({
+			card: true, study: Boolean(view), plain: !view, inactive: Boolean(view && !view.active),
+			flipped: Boolean(view?.flipped), reversed: Boolean(view?.reversed), editing: this.editable,
+		})} part="card">
 			<div class="sides">
-				<div class="side front" part="side front"><slot name="front"></slot></div>
-				<div class="side back" part="side back"><slot name="back"></slot></div>
+				<div class="side front" part="side front" ?inert=${view && (!view.active || !frontShown)}><div><slot name="front"></slot></div></div>
+				<div class="side back" part="side back" ?inert=${view && (!view.active || frontShown)}><div><slot name="back"></slot></div></div>
 			</div>
-			${editing ? html`<slot name="other"></slot>` : nothing}
-		</div>`;
-	}
-
-	#toolbar(view: Extract<CardView, { mode: "edit" }>): TemplateResult {
-		const deck: WebwriterFlashcards | undefined = this.deck;
-		return html`<div class="toolbar edit-only" data-ww-capture-selection="false">
-			<span class="number">${this.msg(str`Card ${view.index + 1}`)}</span>
-			<button type="button" class="icon-button quiet" ?disabled=${view.index === 0}
-				aria-label=${this.msg("Move card up")} title=${this.msg("Move card up")}
-				@click=${() => deck?.moveCard(this, -1)}>${icon("up")}</button>
-			<button type="button" class="icon-button quiet" ?disabled=${view.index === view.count - 1}
-				aria-label=${this.msg("Move card down")} title=${this.msg("Move card down")}
-				@click=${() => deck?.moveCard(this, 1)}>${icon("down")}</button>
-			<button type="button" class="icon-button quiet" ?disabled=${view.count < 2}
-				aria-label=${this.msg("Remove card")} title=${this.msg("Remove card")}
-				@click=${() => deck?.removeCard(this)}>${icon("remove")}</button>
+			${view && this.editable ? html`<slot name="other"></slot>` : nothing}
 		</div>`;
 	}
 }

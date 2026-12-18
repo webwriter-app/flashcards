@@ -54,6 +54,10 @@ export const controlStyles: CSSResult = css`
 		background: transparent;
 	}
 
+	.edit-only {
+		visibility: var(--flashcards-edit-control-visibility, inherit);
+	}
+
 	@media (pointer: coarse) {
 		button,
 		select {
@@ -83,9 +87,5 @@ export const controlStyles: CSSResult = css`
 		.edit-only {
 			display: none !important;
 		}
-	}
-
-	:host(.ww-beforeprint) :is(button, select, .edit-only) {
-		display: none !important;
 	}
 `;
