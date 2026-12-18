@@ -378,20 +378,7 @@
             {
               "kind": "field",
               "name": "options",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ direction: { type: \"select\" as const, label: (widget: { msg: MsgFn }) => widget.msg(\"Direction\"), options: DIRECTIONS.map(value => ({ value, label: (widget: { msg: MsgFn }) => directionLabel(widget, value) })), }, shuffle: { type: \"boolean\" as const, label: (widget: { msg: MsgFn }) => widget.msg(\"Shuffle cards\") }, spacedRepetition: { type: \"boolean\" as const, label: (widget: { msg: MsgFn }) => widget.msg(\"Repeat cards until known\"), description: (widget: { msg: MsgFn }) => widget.msg(\"Cards rated Again or Hard come back a few cards later. A card is done after Good twice in a row or Easy once.\"), }, }"
-            },
-            {
-              "kind": "field",
-              "name": "actions",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ addCard: { label: (widget: { msg: MsgFn }) => widget.msg(\"Add card\") }, flip: { hidden: true, shortcut: \"Space\" }, previous: { hidden: true, shortcut: \"ArrowLeft\" }, next: { hidden: true, shortcut: \"ArrowRight\" }, rateAgain: { hidden: true, shortcut: \"1\" }, rateHard: { hidden: true, shortcut: \"2\" }, rateGood: { hidden: true, shortcut: \"3\" }, rateEasy: { hidden: true, shortcut: \"4\" }, }"
+              "readonly": true
             },
             {
               "kind": "field",
@@ -425,15 +412,6 @@
               "description": "Whether cards come back within the session until they are known (a Leitner queue), instead of one pass through the deck.",
               "attribute": "spaced-repetition",
               "reflects": true
-            },
-            {
-              "kind": "field",
-              "name": "signals",
-              "type": {
-                "text": "object"
-              },
-              "default": "{ score: computed(() => this.#score.get()), complete: computed(() => this.#complete.get()), }",
-              "description": "The published signals that `static signals` declares."
             },
             {
               "kind": "field",

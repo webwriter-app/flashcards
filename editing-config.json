@@ -55,15 +55,12 @@
     "uninsertable": true
   },
   "./snippets/flashcards": {
-    "label": { "_": "Flashcards", "en": "Flashcards", "de": "Lernkarten" },
-    "iconWidget": "webwriter-flashcards"
+    "label": { "_": "Flashcards", "en": "Flashcards", "de": "Lernkarten" }
   },
   "./snippets/vocabulary": {
-    "label": { "_": "Vocabulary cards (example)", "en": "Vocabulary cards (example)", "de": "Vokabelkarten (Beispiel)" },
-    "iconWidget": "webwriter-flashcards"
+    "label": { "_": "Vocabulary cards (example)", "en": "Vocabulary cards (example)", "de": "Vokabelkarten (Beispiel)" }
   },
   "./snippets/key-terms": {
-    "label": { "_": "Key terms (example)", "en": "Key terms (example)", "de": "Fachbegriffe (Beispiel)" },
-    "iconWidget": "webwriter-flashcards"
+    "label": { "_": "Key terms (example)", "en": "Key terms (example)", "de": "Fachbegriffe (Beispiel)" }
   }
 }

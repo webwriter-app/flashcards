@@ -3,8 +3,8 @@ import "../src/widgets/webwriter-flashcard";
 import "../src/widgets/webwriter-flashcard-front";
 import "../src/widgets/webwriter-flashcard-back";
 import "../src/widgets/webwriter-flashcard-hint";
-import { readWidgetOption, widgetDeclarations } from "@webwriter/widget/widget-options";
-import { assert, deckMarkup, key, mount, settle, setup, shadow, unmount, until, visible, type Any } from "./helpers";
+import { readWidgetOption, widgetControls } from "@webwriter/widget/widget-options";
+import { assert, deckMarkup, key, mount, settle, setup, shadow, unmount, until, visible, withPrintStyles, type Any } from "./helpers";
 
 setup();
 
@@ -37,10 +37,10 @@ describe("editing a deck", function () {
 		assert.equal(getComputedStyle(flip).visibility, "visible");
 		assert.equal(getComputedStyle(shadow(front, "slot")!).getPropertyValue("--ww-placeholder").trim(), '""');
 
-		element.selectionStates.add("ww-element-selected");
+		element.editorStates.add("ww-element-selected");
 		assert.deepEqual(visibility(), ["visible", "visible", "visible"]);
 		assert.equal(getComputedStyle(shadow(front, "slot")!).getPropertyValue("--ww-placeholder").trim(), '"Front"');
-		element.selectionStates.delete("ww-element-selected");
+		element.editorStates.delete("ww-element-selected");
 
 		flip.focus();
 		assert.deepEqual(visibility(), ["visible", "visible", "visible"]);
@@ -82,8 +82,8 @@ describe("editing a deck", function () {
 		await click(element, '[aria-label="Previous card"]');
 		assert.deepEqual(visible(element), { card: "c1", side: "front" });
 		assert.strictEqual(element.innerHTML, original, "navigation does not change authored HTML");
-		assert.strictEqual(element.signals.score.get(), 0);
-		assert.isFalse(element.signals.complete.get());
+		assert.strictEqual(element.signals.score.signal.get(), 0);
+		assert.isFalse(element.signals.complete.signal.get());
 	});
 
 	it("routes frame clicks to the card and text clicks to the authored paragraph", async function () {
@@ -187,23 +187,23 @@ describe("editing a deck", function () {
 		assert.isEmpty(add.textContent!.trim(), "Add card is an icon button");
 		assert.closeTo(add.getBoundingClientRect().right, next.getBoundingClientRect().right, 1);
 		assert.isBelow(add.getBoundingClientRect().bottom, next.getBoundingClientRect().top);
-		for (const card of element.cards) card.classList.add("ww-beforeprint");
-		element.classList.add("ww-beforeprint");
-		for (const card of element.cards) {
-			assert.notEqual(getComputedStyle(shadow(card, ".card")!).display, "none");
-			assert.equal(getComputedStyle(shadow(card, ".side.back")!).visibility, "visible");
-		}
-		assert.equal(getComputedStyle(shadow(element, ".edit-actions")!).display, "none");
+		withPrintStyles(element, () => {
+			for (const card of element.cards) {
+				assert.notEqual(getComputedStyle(shadow(card, ".card")!).display, "none");
+				assert.equal(getComputedStyle(shadow(card, ".side.back")!).visibility, "visible");
+			}
+			assert.equal(getComputedStyle(shadow(element, ".edit-actions")!).display, "none");
+		});
 	});
 
 	it("declares its settings for the drawer and keeps keys to the editor", async function () {
 		const element: Any = await editDeck();
-		const options: Any = widgetDeclarations(element, "options");
+		const options: Any = widgetControls(element).fields;
 		assert.deepEqual(Object.keys(options), ["direction", "shuffle", "spacedRepetition"]);
 		assert.deepEqual(options.direction.options.map((option: Any) => option.value), ["front-to-back", "back-to-front", "mixed", "both"]);
 		assert.equal(readWidgetOption(element, "direction", options.direction, "en").value, "front-to-back");
 		assert.equal(readWidgetOption(element, "spacedRepetition", options.spacedRepetition, "en").attribute, "spaced-repetition");
-		const actions: Any = widgetDeclarations(element, "actions");
+		const actions: Any = widgetControls(element).buttons;
 		assert.isNotTrue(actions.addCard.hidden);
 		assert.isTrue(actions.flip.hidden);
 		assert.isFalse(element.flip(), "study actions do nothing in edit mode");
@@ -228,7 +228,7 @@ describe("editing a deck", function () {
 		await settle(element);
 		assert.deepEqual(visible(element), { card: "c1", side: "back" });
 		assert.isFalse(shadow(hint, ".content")!.matches(":popover-open"), "the learner starts with the hint closed");
-		assert.strictEqual(element.signals.score.get(), 0);
+		assert.strictEqual(element.signals.score.signal.get(), 0);
 		root.setAttribute("contenteditable", "");
 		await settle(element);
 		assert.deepEqual(visible(element), { card: "c2", side: "back" });

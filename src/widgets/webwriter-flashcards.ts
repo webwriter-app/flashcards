@@ -1,6 +1,6 @@
 import type { MsgFn } from "@lit/localize";
 import { str } from "@lit/localize";
-import { computed, LitElementWw, signal } from "@webwriter/lit";
+import { widgetInternals, computed, LitElementWw, signal } from "@webwriter/lit";
 import { Shortcuts } from "@webwriter/lit/shortcuts";
 import { transaction } from "@webwriter/widget/transaction";
 import { html, nothing, type PropertyValues, type TemplateResult } from "lit";
@@ -83,45 +83,29 @@ export class WebwriterFlashcards extends FlashcardsElement {
 
 	static styles = [controlStyles, iconStyles, deckStyles];
 
-	static options = {
-		direction: {
-			type: "select" as const,
-			label: (widget: { msg: MsgFn }) => widget.msg("Direction"),
-			options: DIRECTIONS.map(value => ({ value, label: (widget: { msg: MsgFn }) => directionLabel(widget, value) })),
-		},
-		shuffle: { type: "boolean" as const, label: (widget: { msg: MsgFn }) => widget.msg("Shuffle cards") },
-		spacedRepetition: {
-			type: "boolean" as const,
-			label: (widget: { msg: MsgFn }) => widget.msg("Repeat cards until known"),
-			description: (widget: { msg: MsgFn }) => widget.msg("Cards rated Again or Hard come back a few cards later. A card is done after Good twice in a row or Easy once."),
-		},
-	};
-
-	static actions = {
-		addCard: { label: (widget: { msg: MsgFn }) => widget.msg("Add card") },
-		flip: { hidden: true, shortcut: "Space" },
-		previous: { hidden: true, shortcut: "ArrowLeft" },
-		next: { hidden: true, shortcut: "ArrowRight" },
-		rateAgain: { hidden: true, shortcut: "1" },
-		rateHard: { hidden: true, shortcut: "2" },
-		rateGood: { hidden: true, shortcut: "3" },
-		rateEasy: { hidden: true, shortcut: "4" },
-	};
-
-	static signals = {
-		/** Share of the cards that the learner knows, 0 to 1: the share whose latest rating is Good or Easy. */
-		score: {
-			shape: "number" as const,
-			label: { _: "Score", de: "Ergebnis" },
-			description: { _: "Share of the cards rated Good or Easy, 0 to 1. Not saved: 0 after the page loads.", de: "Anteil der Karten mit Gut oder Leicht, 0 bis 1. Wird nicht gespeichert: 0 nach dem Laden der Seite." },
-		},
-		/** Whether the learner finished the deck: rated every card once, or with spaced repetition, learned every card. */
-		complete: {
-			shape: "boolean" as const,
-			label: { _: "Finished", de: "Abgeschlossen" },
-			description: { _: "Every card rated once, or with spaced repetition every card known. Not saved.", de: "Jede Karte einmal bewertet, mit verteilter Wiederholung jede Karte gewusst. Wird nicht gespeichert." },
-		},
-	};
+	get options() {
+		return {
+			direction: {
+				type: "select" as const,
+				label: this.msg("Direction"),
+				options: DIRECTIONS.map(value => ({ value, label: directionLabel(this, value) })),
+			},
+			shuffle: { type: "checkbox" as const, label: this.msg("Shuffle cards") },
+			spacedRepetition: {
+				type: "checkbox" as const,
+				label: this.msg("Repeat cards until known"),
+				description: this.msg("Cards rated Again or Hard come back a few cards later. A card is done after Good twice in a row or Easy once."),
+			},
+			addCard: { type: "button" as const, label: this.msg("Add card") },
+			flip: { type: "button" as const, hidden: true, shortcut: "Space" },
+			previous: { type: "button" as const, hidden: true, shortcut: "ArrowLeft" },
+			next: { type: "button" as const, hidden: true, shortcut: "ArrowRight" },
+			rateAgain: { type: "button" as const, hidden: true, shortcut: "1" },
+			rateHard: { type: "button" as const, hidden: true, shortcut: "2" },
+			rateGood: { type: "button" as const, hidden: true, shortcut: "3" },
+			rateEasy: { type: "button" as const, hidden: true, shortcut: "4" },
+		};
+	}
 
 	/** Which side learners see first: `front-to-back`, `back-to-front`, `mixed` (a random side per card) or `both` (every card twice, once from each side). */
 	@property({ type: String, reflect: true, useDefault: true })
@@ -143,15 +127,26 @@ export class WebwriterFlashcards extends FlashcardsElement {
 	#session: StudySession<HTMLElement> | undefined;
 	#editCard: HTMLElement | undefined;
 	#editFlipped = false;
-	#internals = this.attachInternals();
+	#internals = widgetInternals(this);
 	#selectionDocument: Document | undefined;
 	#score = signal(0);
 	#complete = signal(false);
 
-	/** The published signals that `static signals` declares. */
-	signals = {
-		score: computed(() => this.#score.get()),
-		complete: computed(() => this.#complete.get()),
+	readonly signals = {
+		/** Share of the cards that the learner knows, 0 to 1: the share whose latest rating is Good or Easy. */
+		score: {
+			signal: computed(() => this.#score.get()),
+			shape: "number" as const,
+			label: { _: "Score", de: "Ergebnis" },
+			description: { _: "Share of the cards rated Good or Easy, 0 to 1. Not saved: 0 after the page loads.", de: "Anteil der Karten mit Gut oder Leicht, 0 bis 1. Wird nicht gespeichert: 0 nach dem Laden der Seite." },
+		},
+		/** Whether the learner finished the deck: rated every card once, or with spaced repetition, learned every card. */
+		complete: {
+			signal: computed(() => this.#complete.get()),
+			shape: "boolean" as const,
+			label: { _: "Finished", de: "Abgeschlossen" },
+			description: { _: "Every card rated once, or with spaced repetition every card known. Not saved.", de: "Jede Karte einmal bewertet, mit verteilter Wiederholung jede Karte gewusst. Wird nicht gespeichert." },
+		},
 	};
 
 	#shortcuts = new Shortcuts(this);
@@ -175,7 +170,7 @@ export class WebwriterFlashcards extends FlashcardsElement {
 	}
 
 	/** @internal WebWriter's widget selection states. */
-	get selectionStates(): CustomStateSet {
+	get editorStates(): CustomStateSet {
 		return this.#internals.states;
 	}
 
@@ -190,9 +185,9 @@ export class WebwriterFlashcards extends FlashcardsElement {
 	#syncSelection = (): void => {
 		const selection = this.#selectionDocument?.getSelection();
 		if (selection && (this.contains(selection.anchorNode) || this.contains(selection.focusNode))) {
-			this.selectionStates?.add("flashcards-selection-within");
+			this.editorStates?.add("flashcards-selection-within");
 		} else {
-			this.selectionStates?.delete("flashcards-selection-within");
+			this.editorStates?.delete("flashcards-selection-within");
 		}
 	};
 

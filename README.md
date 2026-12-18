@@ -1,6 +1,6 @@
 <!-- webwriter:metadata:start -->
-# Flashcards (`@webwriter/flashcards@1.0.0`)
-[License: MIT](LICENSE) · Version 1.0.0 · `npm install @webwriter/flashcards`
+# Flashcards (`@webwriter/flashcards@1.1.0`)
+[License: MIT](LICENSE) · Version 1.1.0 · `npm install @webwriter/flashcards`
 
 Study a deck of flashcards: flip, rate yourself and repeat what you do not know yet.
 <!-- webwriter:metadata:end -->
@@ -84,7 +84,6 @@ Keys: Space (or Enter on the card) flips the card, the arrow keys move to the pr
 - `complete` (boolean): Whether the learner finished the deck: rated every card once, or with spaced repetition, learned every card.
 
 **Properties:**
-- `signals`: The published signals that `static signals` declares.
 - `cards`: The `<webwriter-flashcard>` children in document order.
 
 **Slots:**
@@ -261,4 +260,4 @@ Examples and templates that WebWriter inserts as they are: Flashcards (`@webwrit
 <!-- webwriter:reference:end -->
 
 ---
-*Generated with @webwriter/build@1.16.0*
+*Generated with @webwriter/build@2.0.0*

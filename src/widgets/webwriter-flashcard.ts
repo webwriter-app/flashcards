@@ -166,35 +166,6 @@ export class WebwriterFlashcard extends FlashcardsElement {
 				--flashcard-label-position: static;
 			}
 		}
-
-		:host(.ww-beforeprint) {
-			break-inside: avoid;
-
-			.card.inactive {
-				display: flex;
-			}
-
-			.study .sides {
-				grid-template-columns: repeat(2, minmax(0, 1fr));
-				gap: 0.5rem;
-				transform: none !important;
-				transition: none !important;
-			}
-
-			.study .side {
-				grid-area: auto;
-				justify-content: flex-start;
-				min-block-size: 0;
-				padding: 0.5rem 0.75rem;
-				box-shadow: none;
-				transform: none !important;
-				visibility: visible !important;
-				transition: none !important;
-				--flashcard-font-size: 1em;
-				--flashcard-text-align: start;
-				--flashcard-label-position: static;
-			}
-		}
 	`];
 
 	#observer = new MutationObserver(() => this.requestUpdate());

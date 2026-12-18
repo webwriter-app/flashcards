@@ -88,8 +88,4 @@ export const controlStyles: CSSResult = css`
 			display: none !important;
 		}
 	}
-
-	:host(.ww-beforeprint) :is(button, select, .edit-only) {
-		display: none !important;
-	}
 `;

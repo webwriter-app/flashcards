@@ -7,7 +7,7 @@ import { controlStyles } from "./styles";
 const HINT = "webwriter-flashcard-hint";
 
 /** Selectors of slotted content that is not running text. */
-const MEDIA: string = "audio, canvas, figure, iframe, img, picture, pre, svg, table, video";
+const MEDIA: string = "audio, canvas, figure, iframe, img, math, picture, pre, svg, table, video";
 
 /**
  * A side of a flashcard: rich authored content, such as paragraphs with formatting and formulas, pictures and audio,
@@ -31,7 +31,7 @@ export abstract class FlashcardFace extends FlashcardsElement {
 			font-weight: 600;
 			letter-spacing: 0.04em;
 			text-transform: uppercase;
-			color: color-mix(in srgb, currentColor 65%, transparent);
+			color: var(--flashcards-muted, currentColor);
 			-webkit-user-select: none;
 			user-select: none;
 			position: var(--flashcard-label-position, static);
@@ -62,7 +62,7 @@ export abstract class FlashcardFace extends FlashcardsElement {
 
 		/* Document themes scale images inside <picture> (shadow styles cannot reach the <img>); without one, wide content
 		   scrolls inside the side instead of widening the page. */
-		::slotted(:is(picture, figure, table, pre)) {
+		::slotted(:is(picture, figure, table, pre, math[display="block"])) {
 			overflow-x: auto;
 		}
 

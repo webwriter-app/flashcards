@@ -14,24 +14,6 @@ declare global {
 let counter: number = 0;
 const supportsPopover: boolean = "popover" in HTMLElement.prototype;
 
-const printHintStyles = css`
-	.hint-actions { display: none; }
-	.content {
-		display: block;
-		position: static;
-		inline-size: auto;
-		max-inline-size: none;
-		margin: 0.4rem 0 0;
-	}
-	.bubble { box-shadow: none; }
-	.bubble::before { display: none; }
-	.hint-body {
-		max-block-size: none;
-		overflow: visible;
-	}
-	.print-title { display: block; }
-`;
-
 /**
  * A hint is one or more `<p>` at the end of a `<webwriter-flashcard-front>` or `<webwriter-flashcard-back>`.
  * The Hint button opens a speech-bubble popover. The text is printed inline.
@@ -149,11 +131,21 @@ export class WebwriterFlashcardHint extends FlashcardsElement {
 		}
 
 		@media print {
-			${printHintStyles}
-		}
-
-		:host(.ww-beforeprint) {
-			${printHintStyles}
+			.hint-actions { display: none; }
+			.content {
+				display: block;
+				position: static;
+				inline-size: auto;
+				max-inline-size: none;
+				margin: 0.4rem 0 0;
+			}
+			.bubble { box-shadow: none; }
+			.bubble::before { display: none; }
+			.hint-body {
+				max-block-size: none;
+				overflow: visible;
+			}
+			.print-title { display: block; }
 		}
 	`];
 
@@ -170,8 +162,16 @@ export class WebwriterFlashcardHint extends FlashcardsElement {
 
 	connectedCallback(): void {
 		super.connectedCallback();
-		this.#printEvents = new AbortController();
-		this.ownerDocument.defaultView?.addEventListener("beforeprint", this.close, { signal: this.#printEvents.signal });
+		const win = this.ownerDocument.defaultView;
+		if (win) {
+			this.#printEvents = new AbortController();
+			const { signal } = this.#printEvents;
+			const media = win.matchMedia("print");
+			const closeForPrint = () => { if (media.matches) this.close(); };
+			win.addEventListener("beforeprint", this.close, { signal });
+			media.addEventListener("change", closeForPrint, { signal });
+			closeForPrint();
+		}
 		this.requestUpdate();
 	}
 

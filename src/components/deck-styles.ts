@@ -12,7 +12,7 @@ export const deckStyles: CSSResult = css`
 
 		--flashcards-edit-control-visibility: hidden;
 		--flashcards-placeholder-override: "";
-		--flashcards-muted: color-mix(in srgb, currentColor 72%, transparent);
+		--flashcards-muted: color-mix(in srgb, currentColor 90%, transparent);
 		--flashcards-border: var(--ww-border-color, color-mix(in srgb, currentColor 30%, transparent));
 		--flashcards-again: var(--ww-danger, #b3261e);
 		--flashcards-hard: var(--ww-warning, #8a5a00);
@@ -224,7 +224,7 @@ export const deckStyles: CSSResult = css`
 		padding: 0 0.35em;
 		border: 1px solid currentColor;
 		border-radius: 0.25em;
-		opacity: 0.7;
+		color: var(--flashcards-muted);
 	}
 
 	.navigation {
@@ -295,25 +295,6 @@ export const deckStyles: CSSResult = css`
 	}
 
 	@media print {
-		.deck {
-			border: 0;
-			padding: 0;
-		}
-
-		.stage {
-			display: flex;
-			flex-direction: column;
-			gap: 0.5rem;
-		}
-
-		.controls,
-		.navigation,
-		.summary {
-			display: none;
-		}
-	}
-
-	:host(.ww-beforeprint) {
 		.deck {
 			border: 0;
 			padding: 0;
